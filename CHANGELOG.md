@@ -11,6 +11,11 @@
 - 仓库接入 GitHub（`qinggua123/fuwu-3D-test1`），CI 在 Node 18/20/22 与 compose 校验上全部通过。
 - 仓库设为 public 并启用 `main` 分支保护：4 项必需检查、PR 合并、禁止 force push/删除，管理员同样受约束。
 
+### Fixed
+
+- 已选货币仍报「选择支持的货币」：`<option>` 补显式 `value`、货币输入 trim+大写归一、
+  静态资源加内容哈希 `?v=`，避免翻译改写文本或 HTML/JS 版本错配（PC-023）。
+
 ### 待办
 
 - OI-001 配置真实联系渠道（发布阻塞）。

@@ -85,6 +85,9 @@ test('currency selection reformats without converting', async () => {
  a.equal(norm(nodes['recommended-out'].textContent), 'KRW 14');
  data.currency = 'CNY'; await nodes.inputs.fire('input');
  a.equal(norm(nodes['recommended-out'].textContent), 'CNY 13.32');
+ data.currency = ' usd '; await nodes.inputs.fire('input');
+ a.equal(norm(nodes['recommended-out'].textContent), 'USD 13.32');
+ a.equal(nodes.error.textContent, '');
 });
 
 test('reset returns to the example values and clears the quote', async () => {

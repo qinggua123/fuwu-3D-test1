@@ -20,8 +20,9 @@
  }
  function calculate(raw){
   const p={};for(const [k,[lo,hi]] of Object.entries(fields)) p[k]=parse(k,raw[k],lo,hi);
-  if(!currencies.includes(raw.currency)) throw bad('currency');
-  const digits=new Intl.NumberFormat('en',{style:'currency',currency:raw.currency}).resolvedOptions().maximumFractionDigits;
+  const currency=typeof raw.currency==='string'?raw.currency.trim().toUpperCase():'';
+  if(!currencies.includes(currency)) throw bad('currency');
+  const digits=new Intl.NumberFormat('en',{style:'currency',currency}).resolvedOptions().maximumFractionDigits;
   const scale=10**digits, divisor=(100-p.fee-p.margin)/100;
   const material=p.grams/1000*p.spool, power=p.hours*p.watts/1000*p.kwh, equipment=p.hours*p.wear;
   const attempt=material+power+equipment, retry=attempt*p.failure/(100-p.failure), cost=attempt+retry+p.labor;
@@ -30,7 +31,7 @@
   const price=manual===''?recommended:parse('selling price',manual,0,1000000000000);
   const platform=price===null?null:price*p.fee/100+p.fixed;
   const profit=price===null?null:price-cost-platform;
-  return {material,power,equipment,retry,cost,recommended,price,platform,profit,actualMargin:price>0?100*profit/price:null,currency:raw.currency,manual:manual!==''};
+  return {material,power,equipment,retry,cost,recommended,price,platform,profit,actualMargin:price>0?100*profit/price:null,currency,manual:manual!==''};
  }
  const api={fields,currencies,calculate};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PrintCost=Object.freeze(api);

@@ -8,7 +8,7 @@
 
 - 仓库已初始化（`main` 分支，含 `.gitignore`、`package.json`、首个基线提交）。提交身份目前是占位值，请先改成你自己的：`git config user.name "你的名字" && git config user.email "你的邮箱"`。
 - 依赖：Node 18.13+（构建与测试）与 Python 3（预览/SEO 入口）。无 npm 依赖，不需要 `npm install`。
-- **页面只改 `src/site.mjs`、`src/i18n.mjs` 与 `src/layout.mjs`**，然后 `npm run build` 生成 `public/*/index.html`、`public/zh/*/index.html`、`public/assets/i18n-*.js`、`sitemap.xml`、`robots.txt`。直接改 `public/` 里的 HTML 会在下次构建时被覆盖。`npm run build:check` 用于确认提交的产物与源码一致（CI 会跑）。
+- **页面只改 `src/site.mjs`、`src/i18n.mjs` 与 `src/layout.mjs`**，然后 `npm run build` 生成 `public/*/index.html`、`public/zh/*/index.html`、`public/assets/i18n-*.js`、`sitemap.xml`、`robots.txt`。直接改 `public/` 里的 HTML 会在下次构建时被覆盖。`npm run build:check` 用于确认提交的产物与源码一致（CI 会跑）。页面里的 css/js/i18n 引用会带内容哈希 `?v=…`，避免 HTML 与脚本版本错配。
 - **语言**：英文在 `/`，简体中文在 `/zh/`，导航栏末尾的 `中文 / EN` 可切换；两套页面共用计算核心与样式。新增语言只需在 `src/i18n.mjs` 的 `languages` 与 `ui` 中补一份文案。
 - **货币**：下拉框提供 32 种主流货币（USD/EUR/CNY/GBP/JPY/KRW/INR/CAD/AUD/NZD/CHF/HKD/SGD/TWD/SEK/NOK/DKK/PLN/CZK/HUF/BRL/MXN/ZAR/TRY/AED/SAR/ILS/THB/MYR/IDR/PHP/VND），只换单位、不做汇率换算；取整按该货币最小单位（如 JPY/KRW/VND 为整数）。
 - 测试：`npm test`（等价于 `node --test tests/*.test.cjs`），共 45 项，覆盖计算逻辑、中英文 DOM、构建产物、nginx/compose 配置与 SEO 脚本。预览：`PRINTCOST_PORT=18473 npm run preview`。

@@ -48,12 +48,13 @@ function renderNav(page, lang) {
   return `<nav aria-label="${esc(copy.navLabel)}"><strong><a href="${esc(pagePath(lang, 'home'))}">${esc(site.name)}</a></strong>${links}${switchLink}</nav>`;
 }
 
-function renderHead(page, lang, origin, copy) {
+function renderHead(page, lang, origin, copy, assetVersion) {
+  const v = '?v=' + encodeURIComponent(assetVersion);
   const scripts = page.calculator
     ? [
-        `<script defer src="/assets/i18n-${esc(lang.code)}.js"></script>`,
-        '<script defer src="/assets/calculator.js"></script>',
-        '<script defer src="/assets/app.js"></script>',
+        `<script defer src="/assets/i18n-${esc(lang.code)}.js${v}"></script>`,
+        `<script defer src="/assets/calculator.js${v}"></script>`,
+        `<script defer src="/assets/app.js${v}"></script>`,
       ]
     : [];
   return [
@@ -63,15 +64,17 @@ function renderHead(page, lang, origin, copy) {
     `<meta name="description" content="${esc(copy.description)}">`,
     renderSeo(page, lang, origin),
     `<meta http-equiv="Content-Security-Policy" content="${esc(CSP)}">`,
-    '<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">',
-    '<link rel="stylesheet" href="/assets/style.css">',
+    `<link rel="icon" href="/assets/favicon.svg${v}" type="image/svg+xml">`,
+    `<link rel="stylesheet" href="/assets/style.css${v}">`,
     ...scripts,
   ].join('\n');
 }
 
 function renderCalculator(lang, copy, currencies) {
   const labels = ui[lang.code].fields;
-  const options = currencies.map((code) => `<option>${esc(code)}</option>`).join('');
+  const options = currencies
+    .map((code) => `<option value="${esc(code)}">${esc(code)}</option>`)
+    .join('');
   const inputs = fields
     .map(
       (f) =>
@@ -95,7 +98,7 @@ function renderCalculator(lang, copy, currencies) {
 <h2 id="inputs-heading">${esc(copy.inputsHeading)}</h2>
 <p class="note">${esc(copy.perItemNote)}</p>
 <form id="inputs" aria-describedby="error">
-<div class="fields"><label>${esc(labels.currency)}<select name="currency">${options}</select></label>
+<div class="fields"><label>${esc(labels.currency)}<select name="currency" autocomplete="off">${options}</select></label>
 ${inputs}
 </div>
 <div class="actions"><button type="submit">${esc(copy.calculate)}</button><button class="quiet" type="reset">${esc(copy.reset)}</button></div>
@@ -147,13 +150,13 @@ ${renderCalculator(lang, ui[lang.code].calculator, currencies)}
 ${renderMath(ui[lang.code].calculator)}`;
 }
 
-export function renderPage(page, lang, { origin, currencies }) {
+export function renderPage(page, lang, { origin, currencies, assetVersion }) {
   const copy = ui[lang.code].pages[page.key];
   return `<!doctype html>
 ${BANNER}
 <html lang="${esc(lang.htmlLang)}">
 <head>
-${renderHead(page, lang, origin, copy)}
+${renderHead(page, lang, origin, copy, assetVersion)}
 </head>
 <body>
 <a class="skip" href="#main">${esc(ui[lang.code].skip)}</a>
@@ -167,9 +170,10 @@ ${renderBody(page, lang, copy, currencies)}
 `;
 }
 
-export function renderNotFound() {
+export function renderNotFound(assetVersion) {
   const en = ui.en;
   const zh = ui.zh;
+  const v = '?v=' + encodeURIComponent(assetVersion);
   return `<!doctype html>
 ${BANNER}
 <html lang="en">
@@ -181,8 +185,8 @@ ${[
     `<meta name="description" content="${esc(en.notFound.description)}">`,
     '<!-- SEO_START --><meta name="robots" content="noindex,nofollow"><!-- SEO_END -->',
     `<meta http-equiv="Content-Security-Policy" content="${esc(CSP)}">`,
-    '<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">',
-    '<link rel="stylesheet" href="/assets/style.css">',
+    `<link rel="icon" href="/assets/favicon.svg${v}" type="image/svg+xml">`,
+    `<link rel="stylesheet" href="/assets/style.css${v}">`,
   ].join('\n')}
 </head>
 <body>
