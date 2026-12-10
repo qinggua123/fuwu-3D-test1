@@ -46,7 +46,8 @@ elif [[ "$seo_origin" != "$pages_origin" ]]; then
 fi
 
 tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+askpass_dir=$(mktemp -d)
+trap 'rm -rf "$tmp" "$askpass_dir"' EXIT
 cp -a public/. "$tmp"/
 # Files that only make sense on nginx/Cloudflare or that must never be published.
 rm -f "$tmp/_headers" "$tmp/.env"
@@ -56,7 +57,7 @@ sha=$(git rev-parse --short HEAD)
 name=$(git config user.name || echo "PrintCost Tools")
 email=$(git config user.email || echo "noreply@printcost.local")
 
-askpass="$tmp/.askpass"
+askpass="$askpass_dir/askpass"
 cat > "$askpass" <<'ASKPASS'
 #!/usr/bin/env bash
 case "$1" in

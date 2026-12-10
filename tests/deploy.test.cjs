@@ -75,6 +75,8 @@ test('the Pages publisher stays secret-safe and excludes server-only files', () 
   const script = read('scripts/publish-pages.sh');
   a.match(script, /rm -f "\$tmp\/_headers"/);
   a.match(script, /: > "\$tmp\/\.nojekyll"/);
+  a.match(script, /askpass_dir=\$\(mktemp -d\)/);
+  a.doesNotMatch(script, /askpass="\$tmp/);
   a.match(script, /GIT_ASKPASS/);
   a.match(script, /GIT_TERMINAL_PROMPT=0/);
   a.match(script, /build\.mjs --check/);
