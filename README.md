@@ -1,13 +1,15 @@
 # PrintCost Tools｜Linux 部署说明
 
-四个英文计算入口，浏览器本地计算。没有数据库、后端 API、用户登录、分析脚本或付费 AI。
+四个计算入口（中英双语），浏览器本地计算，支持 32 种主流货币。没有数据库、后端 API、用户登录、分析脚本或付费 AI。
 
 ## 0. 本地开发与仓库初始化
 
 - 仓库已初始化（`main` 分支，含 `.gitignore`、`package.json`、首个基线提交）。提交身份目前是占位值，请先改成你自己的：`git config user.name "你的名字" && git config user.email "你的邮箱"`。
 - 依赖：Node 18.13+（构建与测试）与 Python 3（预览/SEO 入口）。无 npm 依赖，不需要 `npm install`。
-- **页面只改 `src/site.mjs` 与 `src/layout.mjs`**，然后 `npm run build` 生成 `public/*/index.html`、`sitemap.xml`、`robots.txt`。直接改 `public/` 里的 HTML 会在下次构建时被覆盖。`npm run build:check` 用于确认提交的产物与源码一致（CI 会跑）。
-- 测试：`npm test`（等价于 `node --test tests/*.test.cjs`），共 40 项，覆盖计算逻辑、DOM、构建产物、nginx/compose 配置与 SEO 脚本。预览：`PRINTCOST_PORT=18473 npm run preview`。
+- **页面只改 `src/site.mjs`、`src/i18n.mjs` 与 `src/layout.mjs`**，然后 `npm run build` 生成 `public/*/index.html`、`public/zh/*/index.html`、`public/assets/i18n-*.js`、`sitemap.xml`、`robots.txt`。直接改 `public/` 里的 HTML 会在下次构建时被覆盖。`npm run build:check` 用于确认提交的产物与源码一致（CI 会跑）。
+- **语言**：英文在 `/`，简体中文在 `/zh/`，导航栏末尾的 `中文 / EN` 可切换；两套页面共用计算核心与样式。新增语言只需在 `src/i18n.mjs` 的 `languages` 与 `ui` 中补一份文案。
+- **货币**：下拉框提供 32 种主流货币（USD/EUR/CNY/GBP/JPY/KRW/INR/CAD/AUD/NZD/CHF/HKD/SGD/TWD/SEK/NOK/DKK/PLN/CZK/HUF/BRL/MXN/ZAR/TRY/AED/SAR/ILS/THB/MYR/IDR/PHP/VND），只换单位、不做汇率换算；取整按该货币最小单位（如 JPY/KRW/VND 为整数）。
+- 测试：`npm test`（等价于 `node --test tests/*.test.cjs`），共 45 项，覆盖计算逻辑、中英文 DOM、构建产物、nginx/compose 配置与 SEO 脚本。预览：`PRINTCOST_PORT=18473 npm run preview`。
 - 待办工单与验收标准见 [TICKETS.md](TICKETS.md)；范围与公式见 [SPEC.md](SPEC.md)，7 天节奏见 [TASKS.md](TASKS.md)。
 
 ## 1. Linux 云服务器：Docker 启动（默认私有）
@@ -70,4 +72,4 @@ node --test tests/*.test.cjs
 
 ## 本包测试记录
 
-已验证：40 项 Node 用例（计算逻辑与边界/属性测试、DOM 与剪贴板模拟、构建产物与四页一致性、nginx/compose/Dockerfile 契约、`prepare-seo.py` 生成与幂等/非法 origin/回滚）、Shell 语法及版本检查分支、Compose YAML 结构。构建环境未安装 Docker，也未在你的腾讯云执行。容器启动、Nginx 实际响应头、真实手机/桌面和浏览器网络面板仍需按上述命令验收。
+已验证：45 项 Node 用例（计算逻辑与边界/属性测试、中英文 DOM/剪贴板/限流提示、构建产物与语言一致性、nginx/compose/Dockerfile 契约、`prepare-seo.py` 双语生成与幂等/非法 origin/回滚）、Shell 语法及版本检查分支、Compose YAML 结构。已在 Ubuntu 26.04 服务器用 Docker 29.1.3 / Compose 2.40.3 实际部署 18473 端口并通过 `smoke`（路由、404、charset、安全头），外部可达性取决于云安全组是否放行 TCP 18473。真实手机/桌面与浏览器 Network 面板仍需人工验收。

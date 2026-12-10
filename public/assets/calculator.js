@@ -1,22 +1,26 @@
 'use strict';
 (function(root){
  const fields={grams:[0,1000000],spool:[0,100000],hours:[0,10000],watts:[0,100000],kwh:[0,1000],wear:[0,10000],labor:[0,1000000],failure:[0,99],fee:[0,100],fixed:[0,1000000],margin:[0,100]};
- const currencies=['USD','EUR','GBP','CAD','AUD','JPY','CNY','INR','NZD','CHF','BRL','MXN'];
+ const currencies=['USD','EUR','CNY','GBP','JPY','KRW','INR','CAD','AUD','NZD','CHF','HKD','SGD','TWD','SEK','NOK','DKK','PLN','CZK','HUF','BRL','MXN','ZAR','TRY','AED','SAR','ILS','THB','MYR','IDR','PHP','VND'];
+ function bad(code,key,min,max){
+  const e=new Error(code==='currency'?'Choose a supported currency.':key+': enter a number from '+min+' to '+max+'.');
+  e.code=code;e.key=key;e.min=min;e.max=max;
+  return e;
+ }
  function parse(key,value,min,max){
-  const bad=()=>new Error(key+': enter a number from '+min+' to '+max+'.');
   let n;
   if(typeof value==='number') n=value;
   else{
    const s=String(value).trim();
-   if(!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(s)||s.length>20) throw bad();
+   if(!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(s)||s.length>20) throw bad('range',key,min,max);
    n=Number(s);
   }
-  if(!Number.isFinite(n)||n<min||n>max) throw bad();
+  if(!Number.isFinite(n)||n<min||n>max) throw bad('range',key,min,max);
   return n;
  }
  function calculate(raw){
   const p={};for(const [k,[lo,hi]] of Object.entries(fields)) p[k]=parse(k,raw[k],lo,hi);
-  if(!currencies.includes(raw.currency)) throw new Error('Choose a supported currency.');
+  if(!currencies.includes(raw.currency)) throw bad('currency');
   const digits=new Intl.NumberFormat('en',{style:'currency',currency:raw.currency}).resolvedOptions().maximumFractionDigits;
   const scale=10**digits, divisor=(100-p.fee-p.margin)/100;
   const material=p.grams/1000*p.spool, power=p.hours*p.watts/1000*p.kwh, equipment=p.hours*p.wear;

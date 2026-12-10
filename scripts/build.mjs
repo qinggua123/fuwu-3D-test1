@@ -1,16 +1,23 @@
 #!/usr/bin/env node
 'use strict';
 
-// Renders public/**/*.html, sitemap.xml and robots.txt from src/.
-// `node scripts/build.mjs` writes files; `--check` fails when committed output is stale.
+// Renders public/**/*.html, the per-language assets/i18n-*.js, sitemap.xml and
+// robots.txt from src/. `--check` fails when committed output is stale.
 
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { pages } from '../src/site.mjs';
-import { renderNotFound, renderPage, renderRobots, renderSitemap } from '../src/layout.mjs';
+import { fields, pages } from '../src/site.mjs';
+import { languages } from '../src/i18n.mjs';
+import {
+  renderI18n,
+  renderNotFound,
+  renderPage,
+  renderRobots,
+  renderSitemap,
+} from '../src/layout.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
@@ -28,7 +35,7 @@ const fail = (message) => {
 // `price` is intentionally optional and is not part of calculator.fields.
 const OPTIONAL_FIELDS = new Set(['price']);
 const coreFields = Object.keys(calculator.fields);
-const renderedFields = (await import('../src/site.mjs')).fields.map((f) => f.name);
+const renderedFields = fields.map((f) => f.name);
 const unknownFields = renderedFields.filter((name) => !coreFields.includes(name) && !OPTIONAL_FIELDS.has(name));
 if (unknownFields.length) fail(`unknown calculator fields: ${unknownFields.join(', ')}`);
 const missingFields = coreFields.filter((name) => !renderedFields.includes(name));
@@ -50,12 +57,15 @@ if (origin && !ORIGIN_RE.test(origin)) {
 }
 
 const outputs = new Map();
-for (const page of pages) {
-  const file = page.path === '/' ? 'public/index.html' : `public${page.path}index.html`;
-  outputs.set(file, renderPage(page, { origin, currencies: calculator.currencies }));
+for (const lang of languages) {
+  for (const page of pages) {
+    const file = `public${lang.prefix}${page.key === 'home' ? '/' : `/${page.key}/`}index.html`;
+    outputs.set(file, renderPage(page, lang, { origin, currencies: calculator.currencies }));
+  }
+  outputs.set(`public/assets/i18n-${lang.code}.js`, renderI18n(lang));
 }
 outputs.set('public/404.html', renderNotFound());
-outputs.set('public/sitemap.xml', renderSitemap(origin, pages));
+outputs.set('public/sitemap.xml', renderSitemap(origin));
 outputs.set('public/robots.txt', renderRobots(origin));
 
 const stale = [];
@@ -81,5 +91,7 @@ if (check) {
   }
   console.log(`build: ${outputs.size} generated files are up to date${origin ? ` (origin ${origin})` : ''}.`);
 } else {
-  console.log(`build: wrote ${outputs.size} files${origin ? ` with canonical URLs for ${origin}` : ' in noindex mode'}.`);
+  console.log(
+    `build: wrote ${outputs.size} files for ${languages.length} languages${origin ? ` with canonical URLs for ${origin}` : ' in noindex mode'}.`,
+  );
 }

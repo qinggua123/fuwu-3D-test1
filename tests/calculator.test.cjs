@@ -18,8 +18,9 @@ test('fee plus margin at exactly 100% has no suggested price but still evaluates
 test('fixed fee is included in the suggested price',()=>{const r=c({fixed:2});a.equal(r.recommended,16.65);a.ok(r.actualMargin>=30);near(r.platform,16.65*0.1+2)});
 test('zero material and time still price labor and fees',()=>{const r=c({grams:0,hours:0,failure:0});near(r.cost,3);a.equal(r.recommended,5)});
 test('leading zeros and surrounding spaces are accepted like the browser form',()=>{const r=c({grams:' 0150 '});near(r.material,3.3);a.equal(r.recommended,13.32)});
+test('mainstream currencies are accepted with their own minor units',()=>{for(const currency of ['USD','EUR','CNY','GBP','JPY','KRW','INR','CAD','AUD','NZD','CHF','HKD','SGD','TWD','SEK','NOK','DKK','PLN','CZK','HUF','BRL','MXN','ZAR','TRY','AED','SAR','ILS','THB','MYR','IDR','PHP','VND'])a.equal(c({currency}).currency,currency);});
 test('numeric inputs behave like their string form (PC-014)',()=>{const tiny=c({grams:1e-7});const small=c({grams:'0.0000001'});near(tiny.cost,small.cost);a.throws(()=>c({grams:Number.POSITIVE_INFINITY}));a.throws(()=>c({grams:Number.NaN}))});
-test('suggested price is a whole number of the currency smallest unit',()=>{for(const currency of ['USD','EUR','GBP','JPY','CNY','INR']){const r=c({currency});const digits=new Intl.NumberFormat('en',{style:'currency',currency}).resolvedOptions().maximumFractionDigits;const scale=10**digits;a.ok(Math.abs(r.recommended*scale-Math.round(r.recommended*scale))<1e-6,`${currency} ${r.recommended}`)}});
+test('suggested price is a whole number of the currency smallest unit',()=>{for(const currency of ['USD','EUR','GBP','JPY','CNY','INR','KRW','VND','SAR','TWD']){const r=c({currency});const digits=new Intl.NumberFormat('en',{style:'currency',currency}).resolvedOptions().maximumFractionDigits;const scale=10**digits;a.ok(Math.abs(r.recommended*scale-Math.round(r.recommended*scale))<1e-6,`${currency} ${r.recommended}`)}});
 test('suggested price always meets the target margin (random property test)',()=>{
  let seed=20261210;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/2**32};
  for(let i=0;i<200;i+=1){

@@ -52,8 +52,11 @@ case "$action" in
   exec python3 -m http.server "$port" --bind 127.0.0.1 --directory public ;;
  smoke)
   need curl "Install curl for the smoke check."
-  for route in / /profit/ /filament/ /failure/ /privacy/ /about/ /contact/ /404.html \
-    /robots.txt /sitemap.xml /assets/style.css /assets/calculator.js /assets/app.js /assets/favicon.svg; do
+  for route in / /profit/ /filament/ /failure/ /privacy/ /about/ /contact/ \
+    /zh/ /zh/profit/ /zh/filament/ /zh/failure/ /zh/privacy/ /zh/about/ /zh/contact/ \
+    /404.html /robots.txt /sitemap.xml \
+    /assets/style.css /assets/calculator.js /assets/app.js /assets/favicon.svg \
+    /assets/i18n-en.js /assets/i18n-zh.js; do
     curl --fail --silent --show-error --max-time 5 "$base$route" >/dev/null
   done
   expect_status /_headers 404

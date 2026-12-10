@@ -51,6 +51,8 @@
 | PC-017 | P3 | 可观测性 | `access_log off` 后无按需开启说明 | DONE |
 | PC-018 | P3 | 测试 | 货币格式断言依赖 ICU 数据 | DONE |
 | PC-019 | P1 | 部署 | 无域名公网部署：改用 18473 端口、可配置绑定地址、每 IP 限流 | DONE（待安全组放行） |
+| PC-020 | P1 | 国际化 | 仅英文界面，无中文页面 | DONE |
+| PC-021 | P2 | 货币 | 仅 12 种货币，取整与本地化未覆盖 | DONE |
 
 ## 四、工单详情
 
@@ -171,6 +173,16 @@
 - **改动**：端口 8080 → **18473**（nginx/compose/healthcheck/EXPOSE/deploy.sh 全链路一致，低于 Linux 临时端口范围，不在 `/etc/services`）；compose 端口映射改为 `${PRINTCOST_BIND:-127.0.0.1}:${PRINTCOST_PORT:-18473}:18473`；新增 `.env.example`，`deploy.sh` 只解析 `.env` 中的 `PRINTCOST_PORT`/`PRINTCOST_BIND` 并校验 IPv4；nginx 增加每 IP 限流（30r/s、burst 60、429）。
 - **验证**：容器 healthy；`smoke` 通过；`ss` 显示 `0.0.0.0:18473`；8080 已关闭；外部 6 个探测节点访问 18473 全部超时、访问 22 成功 → 阻塞点在云安全组，主机防火墙策略为 ACCEPT，未做改动。
 - **剩余动作（需控制台权限）**：在云服务器安全组放行 TCP 18473 入站；随后用浏览器打开 `http://43.166.134.9:18473/`。无域名期间保持 `noindex` + `robots Disallow`；拿到域名后按 README 2 节生成 canonical 并改用 HTTPS。
+
+### PC-020 · P1 · 中英文双语
+- **结构**：新增 `src/i18n.mjs`（`languages` + 全量文案 + 运行时字符串）；页面按语言生成 `/` 与 `/zh/` 两棵树，共 14 个页面；`<html lang>`、`hreflang`/`x-default`、语言切换链接、`aria-current` 全部由构建生成。
+- **运行时**：构建产出 `public/assets/i18n-en.js` / `i18n-zh.js`（`globalThis.PRINTCOST_UI`），`app.js` 用它本地化校验错误、100% 提示、<5% 警告、屏幕阅读器播报、客户报价与复制状态；缺失时回退英文。
+- **错误模型**：`calculator.js` 的错误改为带 `code/key/min/max`，界面按语言拼装，程序化调用仍保留英文 message。
+- **验证**：45/45 测试通过；双语页面标题/描述唯一、语言互链、404 双语、`prepare-seo.py` 生成 14 条 canonical 与 8 条 sitemap URL。
+
+### PC-021 · P2 · 32 种货币
+- **改动**：`calculator.js` 的 `currencies` 扩到 32 种（含 CNY、KRW、HKD、TWD、SGD、SAR、AED、VND 等）；`tests/calculator.test.cjs` 覆盖全部代码与最小单位，`tests/ui.test.cjs` 覆盖 JPY/KRW/CNY/VND 的中英文显示。
+- **说明**：取整仍按 `Intl.NumberFormat` 的 `maximumFractionDigits`（JPY/KRW/VND/IDR 为整数），只换单位不换汇。
 
 ## 五、本轮修复记录
 

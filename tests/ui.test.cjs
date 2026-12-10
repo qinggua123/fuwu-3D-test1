@@ -13,7 +13,7 @@ class E {
  removeAttribute(k){delete this.attrs[k]}
 }
 
-function mount({ html = read('index.html'), values, clipboard } = {}) {
+function mount({ html = read('index.html'), values, clipboard, scripts = ['calculator.js', 'app.js'] } = {}) {
   const nodes = Object.fromEntries([...html.matchAll(/id="([^"]+)"/g)].map(m => [m[1], new E()]));
   const fields = Object.fromEntries([...html.matchAll(/<input name="([^"]+)" value="([^"]*)"/g)].map(m => m.slice(1)));
   const data = values || { ...fields, currency: 'USD' };
@@ -29,7 +29,7 @@ function mount({ html = read('index.html'), values, clipboard } = {}) {
     clearTimeout: () => {},
   };
   const ctx = vm.createContext(context);
-  for (const f of ['calculator.js', 'app.js']) vm.runInContext(read('assets/' + f), ctx);
+  for (const f of scripts) vm.runInContext(read('assets/' + f), ctx);
   return { nodes, results, data, clipboardState };
 }
 
@@ -47,7 +47,7 @@ test('HTML wiring: initial result, customer quote, invalid input, manual price, 
  a.ok(nodes['quote-text'].selected); a.match(nodes['quote-text'].value, /20\.00/);
  data.grams = '-5'; await nodes.inputs.fire('input');
  a.ok(nodes.quote.disabled); a.ok(results.every(x => x.textContent === '—'));
- a.match(nodes.error.textContent, /grams/);
+ a.match(nodes.error.textContent, /Filament \(g\)/);
  a.equal(nodes.inputs.elements.grams.attrs['aria-invalid'], 'true');
  a.equal(nodes.inputs.elements.spool.attrs['aria-invalid'], undefined);
  a.match(nodes.live.textContent, /Check the highlighted input/);
@@ -73,7 +73,7 @@ test('fee plus margin at 100% explains the impossible target', async () => {
  a.ok(nodes.quote.disabled);
  data.price = '20'; await nodes.inputs.fire('input');
  a.equal(norm(nodes['price-out'].textContent), 'USD 20.00');
- a.match(nodes['profit-out'].textContent, /^-?USD/);
+ a.match(norm(nodes['profit-out'].textContent), /^-?USD/);
 });
 
 test('currency selection reformats without converting', async () => {
@@ -81,15 +81,52 @@ test('currency selection reformats without converting', async () => {
  data.currency = 'JPY'; await nodes.inputs.fire('input');
  a.equal(norm(nodes['recommended-out'].textContent), 'JPY 14');
  a.equal(norm(nodes['material-out'].textContent), 'JPY 3');
+ data.currency = 'KRW'; await nodes.inputs.fire('input');
+ a.equal(norm(nodes['recommended-out'].textContent), 'KRW 14');
+ data.currency = 'CNY'; await nodes.inputs.fire('input');
+ a.equal(norm(nodes['recommended-out'].textContent), 'CNY 13.32');
 });
 
 test('reset returns to the example values and clears the quote', async () => {
- const { nodes, data } = mount();
+ const { nodes } = mount();
  await nodes.quote.fire('click');
  a.equal(nodes['quote-text'].hidden, false);
  await nodes.inputs.fire('reset');
  a.equal(nodes['quote-text'].hidden, true);
  a.equal(norm(nodes['recommended-out'].textContent), 'USD 13.32');
+});
+
+test('Chinese pages localize errors, warnings, announcements and quotes', async () => {
+ const { nodes, data, clipboardState } = mount({
+   html: read('zh/index.html'),
+   scripts: ['i18n-zh.js', 'calculator.js', 'app.js'],
+ });
+ a.equal(norm(nodes['recommended-out'].textContent), 'USD 13.32');
+ a.match(norm(nodes.live.textContent), /生产成本 USD 7\.99/);
+ data.grams = '-5'; await nodes.inputs.fire('input');
+ a.match(nodes.error.textContent, /耗材 \(g\)/);
+ a.match(nodes.error.textContent, /请输入 0 到 1000000/);
+ a.equal(nodes.inputs.elements.grams.attrs['aria-invalid'], 'true');
+ a.match(nodes.live.textContent, /请检查高亮的输入项/);
+ data.grams = '150'; data.fee = '69.99'; await nodes.inputs.fire('input');
+ a.match(nodes.warning.textContent, /不足 5%/);
+ data.fee = '10'; data.margin = '90'; await nodes.inputs.fire('input');
+ a.match(nodes.error.textContent, /100%/);
+ data.margin = '30'; data.price = '20'; await nodes.inputs.fire('input');
+ await nodes.quote.fire('click');
+ a.match(clipboardState.copied, /3D 打印报价/);
+ a.match(clipboardState.copied, /1 件成品/);
+ a.match(norm(clipboardState.copied), /USD 20\.00/);
+ a.match(norm(nodes.live.textContent), /建议售价 USD 20\.00/);
+ a.equal(nodes['copy-status'].textContent, '已复制报价。');
+});
+
+test('Chinese pages switch currency labels without converting', async () => {
+ const { nodes, data } = mount({ html: read('zh/profit/index.html'), scripts: ['i18n-zh.js', 'calculator.js', 'app.js'] });
+ data.currency = 'CNY'; await nodes.inputs.fire('input');
+ a.equal(norm(nodes['recommended-out'].textContent), 'CNY 13.32');
+ data.currency = 'VND'; await nodes.inputs.fire('input');
+ a.equal(norm(nodes['recommended-out'].textContent), 'VND 14');
 });
 
 test('endpoints and error page are indexable-controlled and script-free where expected', () => {
@@ -101,4 +138,6 @@ test('endpoints and error page are indexable-controlled and script-free where ex
  a.doesNotMatch(notFound, /<script/);
  a.match(notFound, /noindex/);
  a.match(notFound, /Page not found/);
+ a.match(notFound, /页面不存在/);
+ a.match(notFound, /<html lang="en">/);
 });

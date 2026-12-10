@@ -3,7 +3,7 @@ const root = path.join(__dirname, '..');
 const python = spawnSync('python3', ['--version'], { stdio: 'ignore' }).status === 0;
 const read = (dir, p) => fs.readFileSync(path.join(dir, p), 'utf8');
 const sha = (dir, p) => crypto.createHash('sha256').update(read(dir, p)).digest('hex');
-const generated = ['public/index.html', 'public/profit/index.html', 'public/about/index.html', 'public/404.html', 'public/sitemap.xml', 'public/robots.txt'];
+const generated = ['public/index.html', 'public/profit/index.html', 'public/about/index.html', 'public/zh/index.html', 'public/404.html', 'public/sitemap.xml', 'public/robots.txt', 'public/assets/i18n-zh.js'];
 
 function copyRepo() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'printcost-seo-'));
@@ -26,6 +26,7 @@ test('prepare-seo writes canonical URLs, robots and sitemap and is reproducible'
     a.equal(read(dir, 'public/robots.txt'), 'User-agent: *\nDisallow: /\n');
     a.equal([...read(dir, 'public/sitemap.xml').matchAll(/<loc>/g)].length, 0);
     a.match(read(dir, 'public/index.html'), /noindex/);
+    a.match(read(dir, 'public/zh/index.html'), /noindex/);
     a.ok(!fs.existsSync(path.join(dir, 'seo-origin.txt')));
 
     const result = run(dir, ['https://example.com']);
@@ -33,17 +34,19 @@ test('prepare-seo writes canonical URLs, robots and sitemap and is reproducible'
     a.equal(read(dir, 'seo-origin.txt'), 'https://example.com\n');
     a.equal(read(dir, 'public/robots.txt'), 'User-agent: *\nAllow: /\nSitemap: https://example.com/sitemap.xml\n');
 
-    const pages = ['index.html', 'profit/index.html', 'filament/index.html', 'failure/index.html', 'about/index.html', 'privacy/index.html', 'contact/index.html'];
+    const enPages = ['index.html', 'profit/index.html', 'filament/index.html', 'failure/index.html', 'about/index.html', 'privacy/index.html', 'contact/index.html'];
+    const pages = [...enPages, ...enPages.map((p) => 'zh/' + p)];
     for (const page of pages) {
       const html = read(dir, 'public/' + page);
-      const pathname = page === 'index.html' ? '/' : '/' + page.replace(/\/index\.html$/, '/');
+      const pathname = '/' + page.replace(/index\.html$/, '');
       a.ok(html.includes(`<link rel="canonical" href="https://example.com${pathname}">`), page);
+      a.ok(html.includes('hreflang="zh-CN"') && html.includes('hreflang="en"'), page);
       a.doesNotMatch(html, /noindex/, page);
     }
     a.match(read(dir, 'public/404.html'), /noindex/);
 
     const locs = [...read(dir, 'public/sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-    a.deepEqual(locs, ['https://example.com/', 'https://example.com/profit/', 'https://example.com/filament/', 'https://example.com/failure/']);
+    a.deepEqual(locs, ['', 'profit/', 'filament/', 'failure/', 'zh/', 'zh/profit/', 'zh/filament/', 'zh/failure/'].map((p) => 'https://example.com/' + p));
 
     // A later `npm run build` must not silently drop the canonical URLs.
     const before = generated.map((p) => sha(dir, p));

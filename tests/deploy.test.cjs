@@ -39,7 +39,8 @@ test('the smoke test covers every public route and header contract', () => {
   const list = script.match(/for route in ([\s\S]*?); do/);
   a.ok(list, 'smoke route loop not found');
   const routes = list[1].split(/\s+/).filter((x) => x && x !== '\\');
-  a.ok(routes.length >= 14, `only ${routes.length} routes`);
+  a.ok(routes.length >= 23, `only ${routes.length} routes`);
+  a.ok(routes.includes('/zh/') && routes.includes('/zh/profit/') && routes.includes('/assets/i18n-zh.js'), 'bilingual routes');
   for (const route of routes) {
     const rel = route === '/' ? 'index.html' : route.endsWith('/') ? route.slice(1) + 'index.html' : route.slice(1);
     a.ok(fs.existsSync(path.join(root, 'public', rel)), `${route} -> ${rel}`);

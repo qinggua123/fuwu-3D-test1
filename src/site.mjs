@@ -1,8 +1,6 @@
 'use strict';
 
-// Single source of truth for the public site.
-// Edit this file (and layout.mjs), then run `npm run build`.
-// Do not edit generated files in public/ by hand.
+// Site structure. Copy lives in src/i18n.mjs; edit both, then run `npm run build`.
 
 export const CSP = [
   "default-src 'none'",
@@ -18,120 +16,47 @@ export const CSP = [
 
 export const site = {
   name: 'PrintCost Tools',
-  tagline: 'FDM cost estimates',
-  footer: 'PrintCost Tools · FDM cost estimates · Inputs stay on your device.',
-  // PC-004: set a verified support address (or URL) before launch.
-  // Leave empty to keep the "not configured" placeholder.
+  // PC-004: set a verified support address before launch. Leave empty to keep
+  // the "not configured" placeholder. Both language trees use it.
   contactEmail: '',
 };
 
-export const nav = [
-  { href: '/profit/', label: 'Profit' },
-  { href: '/filament/', label: 'Filament' },
-  { href: '/failure/', label: 'Print failures' },
-  { href: '/about/', label: 'About' },
-  { href: '/privacy/', label: 'Privacy' },
-  { href: '/contact/', label: 'Contact' },
-];
+// Order of the navigation links. The language switch is appended by the layout.
+export const navKeys = ['profit', 'filament', 'failure', 'about', 'privacy', 'contact'];
 
-// Fields are rendered in this order. Values are the "Reset example" defaults.
+// Fields are rendered in this order; values are the "Reset example" defaults.
 // Names must exist in public/assets/calculator.js `fields`; the build asserts it.
 export const fields = [
-  { name: 'grams', label: 'Filament (g)', value: '150' },
-  { name: 'spool', label: 'Filament price / kg', value: '22' },
-  { name: 'hours', label: 'Print time (hours)', value: '5' },
-  { name: 'watts', label: 'Average power (W)', value: '150' },
-  { name: 'kwh', label: 'Electricity / kWh', value: '0.25' },
-  { name: 'wear', label: 'Machine wear / hour', value: '0.2' },
-  { name: 'labor', label: 'Labor per delivered item', value: '3' },
-  { name: 'failure', label: 'Failure rate (%)', value: '10' },
-  { name: 'fee', label: 'Platform fee (%)', value: '10' },
-  { name: 'fixed', label: 'Fixed fee per item', value: '0' },
-  { name: 'margin', label: 'Target net margin (%)', value: '30' },
-  { name: 'price', label: 'Your selling price (optional)', value: '' },
+  { name: 'grams', value: '150' },
+  { name: 'spool', value: '22' },
+  { name: 'hours', value: '5' },
+  { name: 'watts', value: '150' },
+  { name: 'kwh', value: '0.25' },
+  { name: 'wear', value: '0.2' },
+  { name: 'labor', value: '3' },
+  { name: 'failure', value: '10' },
+  { name: 'fee', value: '10' },
+  { name: 'fixed', value: '0' },
+  { name: 'margin', value: '30' },
+  { name: 'price', value: '' },
 ];
 
+// `key` maps to ui[lang].pages[key]; `calculator` pages render the form.
+// `indexable` controls sitemap membership (legal pages keep a canonical URL).
 export const pages = [
-  {
-    path: '/',
-    title: '3D Printing Cost Calculator | PrintCost Tools',
-    description:
-      'Estimate your cost per successful print, then find a selling price that covers your costs, selling fees and target margin.',
-    eyebrow: 'FDM pricing / Browser local',
-    h1: '3D Printing Cost Calculator',
-    intro:
-      'Estimate your cost per successful print, then find a selling price that covers your costs, selling fees and target margin.',
-    note: 'A single FDM print, priced from the bottom up.',
-    calculator: true,
-    indexable: true,
-  },
-  {
-    path: '/profit/',
-    title: '3D Print Profit Calculator | PrintCost Tools',
-    description:
-      'Enter your selling price and custom fees to see profit and net margin per printed item.',
-    eyebrow: 'FDM pricing / Browser local',
-    h1: '3D Print Profit Calculator',
-    intro:
-      'Enter your selling price and custom fees to see profit and net margin per printed item.',
-    note: 'Fee and margin percentages are measured against sales revenue.',
-    calculator: true,
-    indexable: true,
-  },
-  {
-    path: '/filament/',
-    title: 'Filament Cost Calculator | PrintCost Tools',
-    description:
-      'Convert filament grams and spool price per kilogram into material cost for an FDM print.',
-    eyebrow: 'FDM pricing / Browser local',
-    h1: 'Filament Cost Calculator',
-    intro:
-      'Convert filament grams and spool price per kilogram into material cost for an FDM print.',
-    note: '150 g at 22 per kg costs 3.30 in your chosen currency.',
-    calculator: true,
-    indexable: true,
-  },
-  {
-    path: '/failure/',
-    title: '3D Print Failure Cost Calculator | PrintCost Tools',
-    description:
-      'Estimate the cost of failed FDM prints using a retry model and your own failure rate.',
-    eyebrow: 'FDM pricing / Browser local',
-    h1: '3D Print Failure Cost Calculator',
-    intro:
-      'Estimate the cost of failed FDM prints using a retry model and your own failure rate.',
-    note: 'The model treats failed attempts as consuming the full attempt cost; it may overestimate failures caught early.',
-    calculator: true,
-    indexable: true,
-  },
-  {
-    path: '/about/',
-    title: 'About PrintCost Tools | PrintCost Tools',
-    description:
-      'A free browser-local cost estimator for FDM hobbyists and small print shops.',
-    eyebrow: 'PrintCost Tools',
-    h1: 'About PrintCost Tools',
-    content:
-      '<p class="intro">PrintCost Tools estimates a single job. It is not an official marketplace partner. Resin, multi-material workflows, taxes, packaging and shipping are not modeled. The tool does not determine what customers will pay.</p>',
-    indexable: false,
-  },
-  {
-    path: '/privacy/',
-    title: 'Privacy | PrintCost Tools',
-    description: 'How PrintCost Tools handles data.',
-    eyebrow: 'PrintCost Tools',
-    h1: 'Privacy',
-    content:
-      '<p class="intro">Calculator values are processed on your device. No accounts, cookies, tracking scripts or uploads are built in. Your host or reverse proxy may process ordinary access metadata; do not put sensitive information in URLs. Copying a quote writes only to your clipboard when allowed. This policy should be updated before adding analytics.</p>',
-    indexable: false,
-  },
-  {
-    path: '/contact/',
-    title: 'Contact | PrintCost Tools',
-    description: 'How to share feedback about PrintCost Tools.',
-    eyebrow: 'PrintCost Tools',
-    h1: 'Contact',
-    indexable: false,
-  },
+  { key: 'home', calculator: true, indexable: true },
+  { key: 'profit', calculator: true, indexable: true },
+  { key: 'filament', calculator: true, indexable: true },
+  { key: 'failure', calculator: true, indexable: true },
+  { key: 'about', calculator: false, indexable: false },
+  { key: 'privacy', calculator: false, indexable: false },
+  { key: 'contact', calculator: false, indexable: false },
 ];
 
+export function pagePath(lang, key) {
+  return lang.prefix + (key === 'home' ? '/' : `/${key}/`);
+}
+
+export function pageFile(lang, key) {
+  return 'public' + pagePath(lang, key) + 'index.html';
+}
