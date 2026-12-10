@@ -5,11 +5,17 @@
 
 ## [Unreleased]
 
+### Added
+
+- `scripts/verify-ci.sh` 与 `bash deploy.sh release`：部署前强制要求 HEAD 已推送且 GitHub 四项检查全绿。
+- 仓库接入 GitHub（`qinggua123/fuwu-3D-test1`），CI 在 Node 18/20/22 与 compose 校验上全部通过。
+
 ### 待办
 
 - OI-001 配置真实联系渠道（发布阻塞）。
 - OI-002 选择许可证并补充 `LICENSE` / `NOTICE`。
 - OI-003 拿到域名后启用 HTTPS、HSTS 与索引（canonical / sitemap）。
+- OI-004 私有仓库在 Free 计划下无法开启分支保护（已用发布门禁缓解）。
 
 ## [1.0.0] - 2026-12-10
 

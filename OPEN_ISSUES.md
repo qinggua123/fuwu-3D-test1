@@ -13,6 +13,7 @@
 | OI-001 | P1 | PC-004 | 联系渠道未配置，Contact 页仍是占位文案 | 是 | 15 分钟 | 一个真实可达的邮箱或 Issues 地址 |
 | OI-002 | P2 | PC-015 | 未选择许可证，无 `LICENSE` / `NOTICE` | 否（但有分发风险） | 30 分钟 | 私有还是开源的决策 |
 | OI-003 | P1 | PC-010、PC-012 | 无域名 → 无 HTTPS；索引仍关闭、无 HSTS | 否（可用），但不可长期公开 | A 30 分钟 / B 1–2 小时 | A：Cloudflare 账号；B：域名 + DNS |
+| OI-004 | P2 | PC-022 | 私有仓库在 GitHub Free 下无法开启分支保护 | 否（已用发布门禁缓解） | 升级 Pro 5 分钟 / 改 public 10 分钟 | GitHub Pro 或仓库公开决策 |
 
 ---
 
@@ -177,6 +178,63 @@ bash deploy.sh up && bash deploy.sh smoke
 
 - HSTS 只能在确认全站 HTTPS 后开启；纯 HTTP 阶段不要加。
 - `seo-origin.txt` 建议在开启索引后提交到仓库，这样 CI 的 `build:check` 能复现同样的 canonical。
+
+
+## OI-004 · 私有仓库在 GitHub Free 下无法开启分支保护
+
+**现状**
+
+- 已尝试两条官方路径，均被计划拦截（HTTP 403，原话 “Upgrade to GitHub Pro or make this repository public to enable this feature.”）：
+  - `PUT /repos/qinggua123/fuwu-3D-test1/branches/main/protection`（classic 分支保护）
+  - `POST /repos/qinggua123/fuwu-3D-test1/rulesets`（新 ruleset）
+- 仓库是 Private + 账号是 Free 计划；GitHub 对私有仓库的分支保护/规则集只对付费计划开放。
+- 现有 CI（`.github/workflows/ci.yml`）在每次 push 时运行并已全绿，但 GitHub 端不会阻止直接 push 或合并红色 PR。
+
+**已实施的缓解（C 方案）**
+
+- `scripts/verify-ci.sh`：校验 `HEAD == origin/main`，并查询
+  `GET /repos/{owner}/{repo}/commits/{sha}/check-runs`，要求
+  `test (18)`、`test (20)`、`test (22)`、`compose` 全部为 `success`；缺失/进行中会轮询等待，失败立即退出。
+- `bash deploy.sh release` = 先过 CI 门禁再 `up`；直接 `up` 仍可用于 ZIP 部署/回滚。
+- 效果：**红色 CI 的提交无法通过 release 流程上线**；但 GitHub 端仍可手动 push/merge，属于流程约束而非平台强制。
+
+**解决选项**
+
+A. 升级 GitHub Pro（个人账号约 4 美元/月）
+
+1. 升级后在 Settings → Branches 或 Rules 新建规则，勾选：
+   - Require a pull request before merging（批准数可设 0）
+   - Require status checks to pass：`test (18)`、`test (20)`、`test (22)`、`compose`，并勾选 “Require branches to be up to date”
+   - Require conversation resolution、Block force pushes、Restrict deletions
+2. 或复用同一份配置通过 API：
+
+   ```bash
+   curl -X PUT -H "Authorization: Bearer $GH_TOKEN"      -H 'Accept: application/vnd.github+json'      https://api.github.com/repos/qinggua123/fuwu-3D-test1/branches/main/protection      -d '{"required_status_checks":{"strict":true,"contexts":["test (18)","test (20)","test (22)","compose"]},"enforce_admins":true,"required_pull_request_reviews":{"required_approving_review_count":0,"dismiss_stale_reviews":true},"restrictions":null,"allow_force_pushes":false,"allow_deletions":false,"required_conversation_resolution":true}'
+   ```
+
+B. 仓库改为 public（免费即可用分支保护）
+
+1. 先完成 OI-002（选择许可证），避免公开后权利边界不清。
+2. Settings → General → Danger Zone → Change visibility → Public。
+3. 再按 A 的第 1 步开启保护或 ruleset。
+4. 注意：源码（含 nginx/compose/脚本）将公开，历史提交也会公开；不要提交任何密钥。
+
+C. 维持现状
+
+- 继续用 `bash deploy.sh release` 作为上线门禁，合并前人工确认 CI 绿。
+- 改动流程建议：`feat/xxx` 分支 → PR → 等 CI → 合并（可开 auto-merge 仍需保护规则，Free 下不可用）。
+
+**验收标准（A/B 完成后）**
+
+- `GET /repos/qinggua123/fuwu-3D-test1/branches/main/protection` 返回 200。
+- 直接 `git push origin main` 被拒绝（提示 required status checks / pull request）。
+- 红色 PR 的 Merge 按钮不可用；绿色 PR 可以合并。
+- `bash deploy.sh release` 仍可正常通过并部署。
+
+**回滚**
+
+- A/B：删除规则（`DELETE` 同一 endpoint 或 UI 删除 ruleset），恢复为普通分支。
+- 不影响线上容器与 `deploy.sh up`。
 
 ---
 

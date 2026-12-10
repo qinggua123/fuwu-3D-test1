@@ -30,6 +30,11 @@ done
 export PRINTCOST_PORT="$port" PRINTCOST_BIND="$bind"
 base="http://127.0.0.1:$port"
 action=${1:-up}
+if [[ "$action" == "release" ]]; then
+  # Only deploy commits whose GitHub checks are green and that are pushed.
+  bash scripts/verify-ci.sh --wait "${CI_WAIT:-240}"
+  action=up
+fi
 
 need() { command -v "$1" >/dev/null || { echo "Missing $1. $2" >&2; exit 1; }; }
 expect_status() {
@@ -103,5 +108,5 @@ case "$action" in
     logs) "${cmd[@]}" logs --tail=80 web ;;
     down) "${cmd[@]}" down ;;
   esac ;;
- *) echo 'Usage: bash deploy.sh [up|config|status|logs|smoke|down|preview]' >&2; exit 2 ;;
+ *) echo 'Usage: bash deploy.sh [release|up|config|status|logs|smoke|down|preview]' >&2; exit 2 ;;
 esac

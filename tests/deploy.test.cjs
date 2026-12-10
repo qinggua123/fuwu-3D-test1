@@ -57,13 +57,27 @@ test('the smoke test covers every public route and header contract', () => {
     'docker buildx version',
     'PRINTCOST_BIND must be an IPv4 address',
     'Open TCP $port in your cloud security group',
+    'scripts/verify-ci.sh',
+    '[release|up|config|status|logs|smoke|down|preview]',
   ]) a.ok(script.includes(check), check);
 });
 
 test('deploy.sh is valid bash', (t) => {
   if (!has('bash')) return t.skip('bash is not installed');
-  const result = spawnSync('bash', ['-n', path.join(root, 'deploy.sh')], { encoding: 'utf8' });
-  a.equal(result.status, 0, result.stderr);
+  for (const file of ['deploy.sh', 'scripts/verify-ci.sh']) {
+    const result = spawnSync('bash', ['-n', path.join(root, file)], { encoding: 'utf8' });
+    a.equal(result.status, 0, `${file}: ${result.stderr}`);
+  }
+});
+
+test('the CI gate refuses to deploy unverified commits', () => {
+  const gate = read('scripts/verify-ci.sh');
+  a.match(gate, /check-runs\?per_page=100&filter=latest/);
+  a.match(gate, /origin\/main/);
+  a.match(gate, /CI_CHECKS/);
+  a.match(gate, /test \(18\),test \(20\),test \(22\),compose/);
+  a.doesNotMatch(gate, /ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}/);
+  a.ok((fs.statSync(path.join(root, 'scripts/verify-ci.sh')).mode & 0o111) !== 0, 'script must be executable');
 });
 
 test('compose keeps the container private, read-only and locked down', () => {
