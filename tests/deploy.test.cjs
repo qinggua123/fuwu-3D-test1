@@ -58,30 +58,40 @@ test('the smoke test covers every public route and header contract', () => {
     'PRINTCOST_BIND must be an IPv4 address',
     'Open TCP $port in your cloud security group',
     'scripts/verify-ci.sh',
-    'scripts/publish-pages.sh',
-    '[release|pages|up|config|status|logs|smoke|down|preview]',
+    'scripts/publish-root-redirect.sh',
+    '[release|root|up|config|status|logs|smoke|down|preview]',
   ]) a.ok(script.includes(check), check);
 });
 
 test('deploy.sh is valid bash', (t) => {
   if (!has('bash')) return t.skip('bash is not installed');
-  for (const file of ['deploy.sh', 'scripts/verify-ci.sh', 'scripts/publish-pages.sh']) {
+  for (const file of ['deploy.sh', 'scripts/verify-ci.sh', 'scripts/publish-root-redirect.sh']) {
     const result = spawnSync('bash', ['-n', path.join(root, file)], { encoding: 'utf8' });
     a.equal(result.status, 0, `${file}: ${result.stderr}`);
   }
 });
 
-test('the Pages publisher stays secret-safe and excludes server-only files', () => {
-  const script = read('scripts/publish-pages.sh');
-  a.match(script, /rm -f "\$tmp\/_headers"/);
-  a.match(script, /: > "\$tmp\/\.nojekyll"/);
+test('the root redirect stub stays secret-safe and points at the project site', () => {
+  const script = read('scripts/publish-root-redirect.sh');
+  a.match(script, /http-equiv="refresh" content="0; url=/);
+  a.match(script, /rel="canonical"/);
+  a.match(script, /noindex/);
   a.match(script, /askpass_dir=\$\(mktemp -d\)/);
-  a.doesNotMatch(script, /askpass="\$tmp/);
   a.match(script, /GIT_ASKPASS/);
   a.match(script, /GIT_TERMINAL_PROMPT=0/);
-  a.match(script, /build\.mjs --check/);
   a.doesNotMatch(script, /ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}/);
-  a.doesNotMatch(script, /password=\$\{?token/);
+});
+
+test('the Pages workflow deploys public/ under the project base path', () => {
+  const workflow = read('.github/workflows/pages.yml');
+  a.match(workflow, /SITE_BASE:\s*\/fuwu-3D-test1/);
+  a.match(workflow, /npm run build:check/);
+  a.match(workflow, /npm test/);
+  a.match(workflow, /rm -f public\/_headers/);
+  a.match(workflow, /actions\/upload-pages-artifact@/);
+  a.match(workflow, /actions\/deploy-pages@/);
+  a.match(workflow, /pages: write/);
+  a.match(workflow, /id-token: write/);
 });
 
 test('the CI gate refuses to deploy unverified commits', () => {

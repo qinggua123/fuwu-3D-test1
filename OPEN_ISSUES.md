@@ -1,7 +1,7 @@
 # OPEN_ISSUES：未解决遗留问题
 
 当前线上：`http://<SERVER_IP>:18473/`（英文）、`http://<SERVER_IP>:18473/zh/`（中文）。
-快照：2026-12-10 · 基线标签 `v1.0.0` · 代码/部署均已通过 `npm test`（50/50）与 `bash deploy.sh smoke`。仓库为 public，`main` 已启用分支保护：4 项 CI 必需检查、PR 合并、禁止 force push 与删除、管理员同样受约束。
+快照：2026-12-10 · 基线标签 `v1.0.0` · 代码/部署均已通过 `npm test`（54/54）与 `bash deploy.sh smoke`。仓库为 public，`main` 已启用分支保护：4 项 CI 必需检查、PR 合并、禁止 force push 与删除、管理员同样受约束。
 
 本文件只记录**仍未关闭**的事项；已完成项见 [TICKETS.md](TICKETS.md)。关闭时请同时更新本文件、
 `TICKETS.md` 对应工单和 `CHANGELOG.md`。
@@ -112,9 +112,9 @@ B. 开源（MIT 或 Apache-2.0）
 
 **现状（已改善）**
 
-- 正式站：`https://qinggua123.github.io/`（中英双语），由 GitHub Pages 托管，自动 HTTPS，已开放索引。
-- `seo-origin.txt` 已提交为 `https://qinggua123.github.io`：页面带 canonical、`hreflang`、`x-default`；`robots.txt` 为 `Allow: /`；sitemap 含 8 条（中英各 4）。
-- 服务器直连 `http://<SERVER_IP>:18473/` 作为镜像/预览，页面 canonical 指向 Pages，避免重复收录。
+- 正式站：`https://qinggua123.github.io/fuwu-3D-test1/`（中英双语），由本仓库经 GitHub Actions 发布到 GitHub Pages 项目站，自动 HTTPS，已开放索引；根地址 `https://qinggua123.github.io/` 是跳转页。
+- `seo-origin.txt` 已提交为 `https://qinggua123.github.io/fuwu-3D-test1`：页面带 canonical、`hreflang`、`x-default`；`robots.txt` 为 `Allow: /`；sitemap 含 8 条（中英各 4，均带子路径）。
+- 服务器直连 `http://<SERVER_IP>:18473/` 作为镜像/预览，页面 canonical 指向项目站，避免重复收录。
 - GitHub Pages 实测已下发 `Strict-Transport-Security: max-age=31556952`，并强制 HTTP → HTTPS；HSTS 这一项已完成。
 - 仍缺：自定义域名。GitHub Pages 不支持 `_headers`，因此 CSP/COOP/X-Frame-Options/Referrer-Policy/Permissions-Policy/Cache-Control 响应头不会下发，只剩 HTML meta CSP；HTML 缓存为 `max-age=600`（无法自定义）。
 
@@ -127,7 +127,8 @@ B. 开源（MIT 或 Apache-2.0）
    ```bash
    python3 prepare-seo.py https://你的域名
    npm run build:check && npm test
-   bash deploy.sh pages
+   # 合并后 .github/workflows/pages.yml 会自动重新构建并发布；
+   # 也可在 Actions 页面手动 workflow_dispatch
    ```
 
 4. `github.io` 已带 HSTS；绑定自定义域名后请用 `curl -I` 复核 HSTS 是否保留，若没有则需路径 B 才能自定义响应头。
@@ -159,7 +160,8 @@ B. 开源（MIT 或 Apache-2.0）
 
 ```bash
 python3 prepare-seo.py --revert     # 回到 noindex
-bash deploy.sh pages && bash deploy.sh up
+git commit -am "chore: revert seo origin" && git push   # 触发 Pages 工作流
+bash deploy.sh release              # 服务器镜像
 ```
 
 删除 Pages 自定义域名后恢复 `*.github.io` 地址。

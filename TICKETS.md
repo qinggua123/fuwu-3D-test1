@@ -56,6 +56,7 @@
 | PC-022 | P2 | 工程 | 私有仓库 Free 计划无法开启分支保护（改用发布门禁） | DONE |
 | PC-023 | P1 | 缺陷 | 已选货币仍提示「选择支持的货币」 | DONE |
 | PC-024 | P1 | 部署 | 发布到 GitHub Pages（免费 HTTPS + 索引） | DONE |
+| PC-025 | P1 | 部署 | 迁移到 GitHub Pages 项目站 `/fuwu-3D-test1/`，根路径保留跳转 | DONE |
 
 ## 四、工单详情
 
@@ -210,14 +211,27 @@
 
 **实现**
 
-- 用户站仓库 `qinggua123/qinggua123.github.io`（public），站点落在根路径，无需 base-path 改造。
-- `scripts/publish-pages.sh`：校验 `build:check` → 复制 `public/` → 剔除 `_headers` → 写 `.nojekyll` → 用 `GIT_ASKPASS`（令牌不进命令行/远端 URL）推送。
-- `deploy.sh pages`：先过 `scripts/verify-ci.sh` 的 CI 门禁再发布。
-- `seo-origin.txt` 切换为 `https://qinggua123.github.io`：canonical、`hreflang`、`x-default`、`robots` Allow、sitemap 8 条；服务器镜像的 canonical 也指向 Pages，避免重复收录。
+- 第一阶段：用户站仓库 `qinggua123/qinggua123.github.io`（public），站点落在根路径；由 `scripts/publish-pages.sh` 推送 `public/`（剔除 `_headers`、写 `.nojekyll`、`GIT_ASKPASS` 传令牌）。
+- 第二阶段（PC-025）：迁到项目站，不再占用用户站根路径。
+- `seo-origin.txt` 最终为 `https://qinggua123.github.io/fuwu-3D-test1`（含子路径）：canonical、`hreflang`、`x-default`、`robots` Allow、sitemap 8 条；服务器镜像的 canonical 也指向它，避免重复收录。
 
-**验证**：`https://qinggua123.github.io/` 与 `/zh/` 200、404 双语、资源 200、sitemap 8 条、无 noindex；`/assets/calculator.js` 与仓库一致。
+**验证**：用户站阶段 `https://qinggua123.github.io/` 与 `/zh/` 200、404 双语、资源 200、sitemap 8 条、无 noindex；迁移后由 `tests/base.test.cjs` 校验子路径链接、canonical、sitemap 前缀。
 
 **已知限制**：GitHub Pages 自带 HTTPS 强制与 HSTS，但不支持 `_headers`，CSP/COOP/X-Frame-Options 等自定义响应头缺失且没有限流；自定义域名见 OI-003。
+
+### PC-025 · P1 · 迁移到项目站 `/fuwu-3D-test1/`
+
+**动机**：用户站根路径只能放一个站点；项目需要一个独立子路径，同时保留 `https://qinggua123.github.io/` 根地址可访问（跳转）。
+
+**实现**
+
+- 构建新增 `SITE_BASE`：页面导航、语言切换、资源 `?v=` URL、404 链接全部加前缀；canonical/robots/sitemap 由 `seo-origin.txt`（含子路径）决定，与 `SITE_BASE` 解耦。
+- `prepare-seo.py` 支持带一层或多层子路径的站点根（拒绝查询串、端口、userinfo、`.`/`..` 段）；`seo-origin.txt` 更新为 `https://qinggua123.github.io/fuwu-3D-test1`。
+- 新增 `.github/workflows/pages.yml`：合并到 `main` 后自动 `build:check` → `npm test` → `SITE_BASE=/fuwu-3D-test1 npm run build` → 上传 `public/` 到 Pages（`build_type=workflow`），上传前删除 `_headers`。
+- 新增 `scripts/publish-root-redirect.sh` + `deploy.sh root`：把用户站仓库替换成 `meta refresh` 跳转页（`noindex`），旧链接不失效。
+- 服务器镜像仍构建在根路径（`SITE_BASE` 为空），canonical 指向项目站。
+
+**验证**：`tests/base.test.cjs`（前缀、canonical、sitemap、危险 base 拒绝）；`tests/seo.test.cjs`（子路径 origin、尾斜杠归一、非法路径拒绝）；线上验证见发布记录。
 
 ## 五、本轮修复记录
 
