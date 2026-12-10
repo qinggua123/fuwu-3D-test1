@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Set the public HTTPS origin, then regenerate canonical URLs, robots.txt and sitemap.xml.
+"""Set the public HTTPS site root, then regenerate canonical URLs, robots.txt and sitemap.xml.
 
 Usage:
     python3 prepare-seo.py https://your-project.pages.dev
+    python3 prepare-seo.py https://qinggua123.github.io/fuwu-3D-test1
     python3 prepare-seo.py --revert
 
-The origin is stored in seo-origin.txt and consumed by scripts/build.mjs, so a later
-`npm run build` reproduces the same canonical links instead of silently reverting to
-noindex. `--revert` removes the origin and rebuilds the noindex default.
+The site root (host plus optional sub-path) is stored in seo-origin.txt and consumed by
+scripts/build.mjs, so a later `npm run build` reproduces the same canonical links instead
+of silently reverting to noindex. `--revert` removes the root and rebuilds the noindex
+default.
 """
 import argparse
 import re
@@ -24,11 +26,14 @@ HOST_RE = re.compile(r"(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[
 
 def validate(value):
     u = urlsplit(value)
-    if u.scheme != "https" or u.netloc != u.hostname or u.path not in ("", "/") or u.query or u.fragment:
-        raise ValueError("use a public HTTPS hostname with no user info, port, path or query")
+    if u.scheme != "https" or u.netloc != u.hostname or u.query or u.fragment:
+        raise ValueError("use a public HTTPS URL with no user info, port or query")
     if not HOST_RE.fullmatch(u.hostname or ""):
         raise ValueError("use a public HTTPS hostname (lowercase, at least one dot)")
-    return "https://" + u.hostname
+    path = u.path.rstrip("/")
+    if path and (not re.fullmatch(r"(/[A-Za-z0-9._~-]+)+", path) or any(seg in (".", "..") for seg in path.split("/"))):
+        raise ValueError("the sub-path may only use letters, digits, dot, underscore, tilde and dash")
+    return "https://" + u.hostname + path
 
 
 def build(node):

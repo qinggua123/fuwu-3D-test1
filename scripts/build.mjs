@@ -24,7 +24,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
 const calculator = require(path.join(root, 'public/assets/calculator.js'));
 
-const ORIGIN_RE = /^https:\/\/[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/;
+const ORIGIN_RE = /^https:\/\/[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+(?:\/[A-Za-z0-9._~-]+)*$/;
 const check = process.argv.includes('--check');
 
 const fail = (message) => {
@@ -54,7 +54,21 @@ try {
   if (error.code !== 'ENOENT') throw error;
 }
 if (origin && !ORIGIN_RE.test(origin)) {
-  fail('seo-origin.txt must be a bare https origin such as https://example.com');
+  fail('seo-origin.txt must be an https site root such as https://example.com or https://example.com/app');
+}
+
+// SITE_BASE lets the same build be served from a sub-path (GitHub project Pages).
+let base = String(process.env.SITE_BASE || '').trim();
+if (base === '/') base = '';
+if (base) {
+  if (!base.startsWith('/')) base = '/' + base;
+  base = base.replace(/\/+$/, '');
+  if (!/^\/[A-Za-z0-9._~\-/]+$/.test(base) || base.includes('//')) {
+    fail('SITE_BASE must look like /project-name');
+  }
+  if (base.split('/').some((segment) => segment === '.' || segment === '..')) {
+    fail('SITE_BASE must not contain . or .. segments');
+  }
 }
 
 // Version every client asset with a content hash so a cached HTML page can never
@@ -74,11 +88,11 @@ const outputs = new Map();
 for (const lang of languages) {
   for (const page of pages) {
     const file = `public${lang.prefix}${page.key === 'home' ? '/' : `/${page.key}/`}index.html`;
-    outputs.set(file, renderPage(page, lang, { origin, currencies: calculator.currencies, assetVersion }));
+    outputs.set(file, renderPage(page, lang, { origin, currencies: calculator.currencies, assetVersion, base }));
   }
 }
 for (const [file, content] of i18nOutputs) outputs.set(file, content);
-outputs.set('public/404.html', renderNotFound(assetVersion));
+outputs.set('public/404.html', renderNotFound(assetVersion, base));
 outputs.set('public/sitemap.xml', renderSitemap(origin));
 outputs.set('public/robots.txt', renderRobots(origin));
 
@@ -103,9 +117,9 @@ if (check) {
   if (stale.length) {
     fail(`stale generated files (run \`npm run build\`):\n  ${stale.join('\n  ')}`);
   }
-  console.log(`build: ${outputs.size} generated files are up to date${origin ? ` (origin ${origin})` : ''}.`);
+  console.log(`build: ${outputs.size} generated files are up to date${origin ? ` (origin ${origin})` : ''}${base ? ` (base ${base})` : ''}.`);
 } else {
   console.log(
-    `build: wrote ${outputs.size} files for ${languages.length} languages${origin ? ` with canonical URLs for ${origin}` : ' in noindex mode'}.`,
+    `build: wrote ${outputs.size} files for ${languages.length} languages${origin ? ` with canonical URLs for ${origin}` : ' in noindex mode'}${base ? ` (base ${base})` : ''}.`,
   );
 }

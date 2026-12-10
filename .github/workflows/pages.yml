@@ -1,0 +1,57 @@
+name: pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify the committed build
+        run: npm run build:check
+      - name: Tests
+        run: npm test
+      - name: Build for the project sub-path
+        env:
+          SITE_BASE: /fuwu-3D-test1
+        run: npm run build
+      - name: Fail if root-absolute links leaked
+        run: |
+          grep -q 'href="/fuwu-3D-test1/assets/style.css?v=' public/index.html
+          grep -q 'href="/fuwu-3D-test1/profit/"' public/index.html
+          grep -q 'href="/fuwu-3D-test1/zh/"' public/index.html
+          if grep -qE 'href="/(assets|profit|filament|failure|zh)/' public/index.html; then
+            echo "root-absolute link found in the base build" >&2
+            exit 1
+          fi
+      - name: Drop server-only files
+        run: rm -f public/_headers
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

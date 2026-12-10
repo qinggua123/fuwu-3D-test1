@@ -55,7 +55,7 @@ test('prepare-seo writes canonical URLs, robots and sitemap and is reproducible'
     a.equal(run(dir, ['https://example.com']).status, 0);
     a.deepEqual(generated.map((p) => sha(dir, p)), before);
 
-    for (const bad of ['http://example.com', 'https://example.com:8443', 'https://example.com/x', 'https://user@example.com', 'https://localhost', 'https://Example.com', 'https://example', '']) {
+    for (const bad of ['http://example.com', 'https://example.com:8443', 'https://user@example.com', 'https://localhost', 'https://Example.com', 'https://example', '']) {
       const badRun = run(dir, [bad]);
       a.notEqual(badRun.status, 0, `accepted ${JSON.stringify(bad)}`);
       a.equal(read(dir, 'seo-origin.txt'), 'https://example.com\n', `origin changed by ${JSON.stringify(bad)}`);
@@ -66,6 +66,28 @@ test('prepare-seo writes canonical URLs, robots and sitemap and is reproducible'
     a.equal(read(dir, 'public/robots.txt'), 'User-agent: *\nDisallow: /\n');
     a.equal([...read(dir, 'public/sitemap.xml').matchAll(/<loc>/g)].length, 0);
     a.match(read(dir, 'public/index.html'), /noindex/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('prepare-seo accepts a sub-path site root', (t) => {
+  if (!python) return t.skip('python3 is not installed');
+  const dir = copyRepo();
+  try {
+    a.equal(run(dir, ['--revert']).status, 0);
+    const result = run(dir, ['https://example.com/app']);
+    a.equal(result.status, 0, result.stderr);
+    a.equal(read(dir, 'seo-origin.txt'), 'https://example.com/app\n');
+    a.ok(read(dir, 'public/index.html').includes('<link rel="canonical" href="https://example.com/app/">'));
+    a.ok(read(dir, 'public/zh/index.html').includes('<link rel="canonical" href="https://example.com/app/zh/">'));
+    a.equal(read(dir, 'public/robots.txt'), 'User-agent: *\nAllow: /\nSitemap: https://example.com/app/sitemap.xml\n');
+    a.ok(read(dir, 'public/sitemap.xml').includes('<loc>https://example.com/app/profit/</loc>'));
+    a.equal(run(dir, ['https://example.com/app/']).status, 0);
+    a.equal(read(dir, 'seo-origin.txt'), 'https://example.com/app\n');
+    for (const bad of ['https://example.com/a/../b', 'https://example.com/a?b=1', 'https://example.com/a b']) {
+      a.notEqual(run(dir, [bad]).status, 0, `accepted ${bad}`);
+    }
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
