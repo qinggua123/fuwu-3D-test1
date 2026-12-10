@@ -24,10 +24,12 @@
 - **日常检查**：`git status`、`git log --oneline --graph --decorate`、`git tag -l`。
 - **回滚部署**：`git switch --detach v1.0.0 && bash deploy.sh up`，验收后 `git switch main`。
 - **远程（可选）**：`git remote add origin <仓库地址> && git push -u origin main --tags`。
-- **发布门禁**：GitHub Free 的私有仓库不支持分支保护/ruleset（API 返回 403 “Upgrade to GitHub Pro…”）。因此从 git 检出发布请用
-  `bash deploy.sh release`：它先跑 `scripts/verify-ci.sh`，要求 HEAD 已推送到 `origin/main` 且
-  `test (18/20/22)`、`compose` 四项检查全绿，否则拒绝部署；`bash deploy.sh up` 仍保留给 ZIP 部署与离线回滚。
-  若要在 GitHub 端强制「CI 通过才能合并」，需把仓库改为 public 或升级 Pro（见 OPEN_ISSUES 的 OI-004）。
+- **分支保护**：仓库为 public 后已在 `main` 启用保护：必须走 PR 合并、4 项必需检查
+  （`test (18)`、`test (20)`、`test (22)`、`compose`）全绿且分支最新、需解决会话、禁止 force push 与删除；
+  `enforce_admins=true`，管理员同样不能绕过。紧急情况下由管理员在 Settings → Branches 临时调整。
+- **发布门禁**：从 git 检出发布请用 `bash deploy.sh release`，它先跑 `scripts/verify-ci.sh`
+  （HEAD 必须等于 `origin/main` 且 4 项检查全绿）再 `up`，作为分支保护之外的第二道防线；
+  `bash deploy.sh up` 仍保留给 ZIP 部署与离线回滚。
 - **不入库**：`.env`（绑定地址/端口）、`node_modules/`、`__pycache__/`、`*.zip`。
   `seo-origin.txt` 是发布开关，开启索引后建议提交，便于 CI 复现 canonical。
 - **提交身份**：`git config user.name "..."`、`git config user.email "..."`（当前仓库是占位值，历史提交也使用该占位身份）。
