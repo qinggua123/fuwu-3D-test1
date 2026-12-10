@@ -1,7 +1,7 @@
 # OPEN_ISSUES：未解决遗留问题
 
 当前线上：`http://<SERVER_IP>:18473/`（英文）、`http://<SERVER_IP>:18473/zh/`（中文）。
-快照：2026-12-10 · 基线标签 `v1.0.0` · 代码/部署均已通过 `npm test`（49/49）与 `bash deploy.sh smoke`。仓库为 public，`main` 已启用分支保护：4 项 CI 必需检查、PR 合并、禁止 force push 与删除、管理员同样受约束。
+快照：2026-12-10 · 基线标签 `v1.0.0` · 代码/部署均已通过 `npm test`（50/50）与 `bash deploy.sh smoke`。仓库为 public，`main` 已启用分支保护：4 项 CI 必需检查、PR 合并、禁止 force push 与删除、管理员同样受约束。
 
 本文件只记录**仍未关闭**的事项；已完成项见 [TICKETS.md](TICKETS.md)。关闭时请同时更新本文件、
 `TICKETS.md` 对应工单和 `CHANGELOG.md`。
@@ -12,7 +12,7 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | OI-001 | P1 | PC-004 | 联系渠道未配置，Contact 页仍是占位文案 | 是 | 15 分钟 | 一个真实可达的邮箱或 Issues 地址 |
 | OI-002 | P2 | PC-015 | 未选择许可证，无 `LICENSE` / `NOTICE` | 否（但有分发风险） | 30 分钟 | 私有还是开源的决策 |
-| OI-003 | P1 | PC-010、PC-012 | 自定义域名（HTTPS/HSTS/索引已由 GitHub Pages 提供） | 否 | A 20 分钟 / B 1–2 小时 | 域名 + DNS |
+| OI-003 | P3 | PC-010、PC-012 | 自定义域名（HTTPS/HSTS/索引已由 GitHub Pages 提供） | 否 | A 20 分钟 / B 1–2 小时 | 域名 + DNS |
 
 ---
 
