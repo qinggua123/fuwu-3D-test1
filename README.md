@@ -2,6 +2,8 @@
 
 四个计算入口（中英双语），浏览器本地计算，支持 32 种主流货币。没有数据库、后端 API、用户登录、分析脚本或付费 AI。
 
+> **仓库可见性**：本仓库为 public，便于查看与反馈；但**尚未选择开源许可证**（`package.json` 为 `UNLICENSED`），默认保留所有权利，公开可见不等于授权复制或再分发。决定见 [OPEN_ISSUES.md](OPEN_ISSUES.md) 的 OI-002。
+
 ## 0. 本地开发与仓库初始化
 
 - 仓库已初始化（`main` 分支，含 `.gitignore`、`package.json`、首个基线提交）。提交身份目前是占位值，请先改成你自己的：`git config user.name "你的名字" && git config user.email "你的邮箱"`。

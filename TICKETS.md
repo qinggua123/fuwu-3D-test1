@@ -170,10 +170,10 @@
 - **验收**：CI 多 Node 版本（18/20/22）稳定通过。
 
 ### PC-019 · P1 · 无域名公网部署
-- **背景**：服务器有公网 IP 43.166.134.9、无域名，因此无法使用受信任 HTTPS。
+- **背景**：服务器有公网 IP、无域名，因此无法使用受信任 HTTPS。
 - **改动**：端口 8080 → **18473**（nginx/compose/healthcheck/EXPOSE/deploy.sh 全链路一致，低于 Linux 临时端口范围，不在 `/etc/services`）；compose 端口映射改为 `${PRINTCOST_BIND:-127.0.0.1}:${PRINTCOST_PORT:-18473}:18473`；新增 `.env.example`，`deploy.sh` 只解析 `.env` 中的 `PRINTCOST_PORT`/`PRINTCOST_BIND` 并校验 IPv4；nginx 增加每 IP 限流（30r/s、burst 60、429）。
 - **验证**：容器 healthy；`smoke` 通过；`ss` 显示 `0.0.0.0:18473`；8080 已关闭；外部 6 个探测节点访问 18473 全部超时、访问 22 成功 → 阻塞点在云安全组，主机防火墙策略为 ACCEPT，未做改动。
-- **放行后复验**：安全组放行 TCP 18473 后，外部 6 个节点对 `http://43.166.134.9:18473/` 与 `/zh/` 均返回 200；本机 `curl` 经公网 IP 亦为 200；并发 200 请求中 113 次被限流为 429，2 秒后恢复 200。无域名期间保持 `noindex` + `robots Disallow`；拿到域名后按 README 2 节生成 canonical 并改用 HTTPS。
+- **放行后复验**：安全组放行 TCP 18473 后，外部 6 个节点对 `http://<SERVER_IP>:18473/` 与 `/zh/` 均返回 200；本机 `curl` 经公网 IP 亦为 200；并发 200 请求中 113 次被限流为 429，2 秒后恢复 200。无域名期间保持 `noindex` + `robots Disallow`；拿到域名后按 README 2 节生成 canonical 并改用 HTTPS。
 
 ### PC-020 · P1 · 中英文双语
 - **结构**：新增 `src/i18n.mjs`（`languages` + 全量文案 + 运行时字符串）；页面按语言生成 `/` 与 `/zh/` 两棵树，共 14 个页面；`<html lang>`、`hreflang`/`x-default`、语言切换链接、`aria-current` 全部由构建生成。
