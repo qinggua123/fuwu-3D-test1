@@ -2,7 +2,7 @@
 
 四个计算入口（中英双语），浏览器本地计算，支持 32 种主流货币。没有数据库、后端 API、用户登录、分析脚本或付费 AI。
 
-**在线演示**：[英文版](http://43.166.134.9:18473/) · [中文版](http://43.166.134.9:18473/zh/)。当前无域名，直接以明文 HTTP 提供；计算全部在浏览器本地完成，不上传数据。注意 `noindex` 仍然开启，搜索引擎不会收录。
+**在线演示**：[英文版](https://qinggua123.github.io/) · [中文版](https://qinggua123.github.io/zh/)（GitHub Pages，自动 HTTPS，已开启索引）。服务器直连镜像：`http://43.166.134.9:18473/`，仅作预览，页面 canonical 指向 Pages。
 
 > **仓库可见性**：本仓库为 public，便于查看与反馈；但**尚未选择开源许可证**（`package.json` 为 `UNLICENSED`），默认保留所有权利，公开可见不等于授权复制或再分发。决定见 [OPEN_ISSUES.md](OPEN_ISSUES.md) 的 OI-002。
 
@@ -65,12 +65,21 @@ ssh -N -L 127.0.0.1:18473:127.0.0.1:18473 username@SERVER_IP
 
 容器默认关闭 access log 以配合隐私说明。临时排查时用 `docker compose exec web nginx -T` 查看合并后的配置；需要请求日志时，临时把 `nginx.conf` 的 `access_log off;` 改为 `access_log /dev/stdout;`（`read_only` 不需要改），排查后改回并重新 `bash deploy.sh up`。注意这会把访问元数据写入容器日志。
 
-## 2. 正式公开，无域名时建议 Cloudflare Pages
+## 2. 正式公开：GitHub Pages（当前方式）
+
+- 正式地址：`https://qinggua123.github.io/`（英文）与 `https://qinggua123.github.io/zh/`（中文），托管在公开仓库 `qinggua123/qinggua123.github.io`，HTTPS 由 GitHub 自动提供。
+- 发布：`bash deploy.sh pages`。它先跑 `scripts/verify-ci.sh`（HEAD 必须已推送且 4 项检查全绿），再把 `public/` 同步到用户站仓库并触发 Pages 构建；发布脚本会剔除 `_headers`、写入 `.nojekyll`。
+- 首次启用：仓库 Settings → Pages → Source 选 `main` / `(root)`（本项目已通过 API 开启）。
+- canonical、`hreflang`、`robots.txt`、`sitemap.xml` 的 origin 存在 `seo-origin.txt`（当前 `https://qinggua123.github.io`，已提交，CI 会校验）。换地址用 `python3 prepare-seo.py https://新地址`，回退用 `--revert`。
+- GitHub Pages **不支持 `_headers`**：CSP、COOP、X-Frame-Options、Referrer-Policy、Permissions-Policy、Cache-Control 等响应头不会下发，只剩 HTML 内的 meta CSP，也没有每 IP 限流。需要完整响应头时用第 1 节的 nginx 或下面的 Cloudflare Pages。
+- 服务器直连（2.2）保留为镜像/预览；它的页面 canonical 指向 Pages，避免重复收录。不需要公网直连时把 `.env` 的 `PRINTCOST_BIND` 改回 `127.0.0.1`。
+
+### 2.1 备选：Cloudflare Pages
 - 用 [Pages Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/) 上传 **public** 目录中的文件，而非整个源码 ZIP。可先拿到实际 pages.dev 地址，无须腾讯云承担访问流量。
 - 确认实际 HTTPS 地址及联系渠道后，在 `src/site.mjs` 设置 `contactEmail` 并 `npm run build`；然后运行 `python3 prepare-seo.py https://你的实际项目.pages.dev`（换成完整真实英文主机名）。该命令把 origin 写入 `seo-origin.txt`，再调用 `npm run build` 生成 canonical、robots 和 sitemap（需要 Node 18+）。`python3 prepare-seo.py --revert` 可回到 noindex 默认。之后再重传 **public** 目录。发布前验证 sitemap、robots、HTTPS、CSP 和复制报价。`_headers` 是给 Pages 的；Linux 容器的响应头来自 `nginx.conf`，两者由测试保证一致。
 - 若未来在腾讯云正式承载公网，请先确保公网 HTTPS 和已有反向代理可安全配置；仅让反代转发给 127.0.0.1:18473。若反代也在容器里，不能把其自己的 127.0.0.1 当宿主机；按现有网络拓扑再接，不要照搬。
 
-## 2.1 无域名、直接公网 HTTP（当前服务器部署方式）
+### 2.2 备选：服务器直连 HTTP（镜像/预览）
 
 没有域名时无法申请受信任的 HTTPS 证书，因此只能暴露明文 HTTP。适合先验证需求，不适合处理敏感信息；本站所有计算都在浏览器本地完成，不会上传金额或客户数据，风险主要是内容被篡改或链路被监听。
 

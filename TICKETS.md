@@ -55,6 +55,7 @@
 | PC-021 | P2 | 货币 | 仅 12 种货币，取整与本地化未覆盖 | DONE |
 | PC-022 | P2 | 工程 | 私有仓库 Free 计划无法开启分支保护（改用发布门禁） | DONE |
 | PC-023 | P1 | 缺陷 | 已选货币仍提示「选择支持的货币」 | DONE |
+| PC-024 | P1 | 部署 | 发布到 GitHub Pages（免费 HTTPS + 索引） | DONE |
 
 ## 四、工单详情
 
@@ -202,6 +203,21 @@
 4. 测试：每个 `<option>` 必须有 `value` 且与 `currencies` 数组完全一致、不允许无 `value` 选项；资源哈希一致性；货币大小写/空格归一；`美元` 仍按未知货币拒绝。
 
 **验收**：翻译或改写选项文本后提交值仍为 `USD`；32 种货币均可计算；`npm test` 49/49；`build:check` 通过；部署后 `smoke` 通过。
+
+### PC-024 · P1 · 发布到 GitHub Pages
+
+**动机**：没有域名，服务器只能提供明文 HTTP；需要可信 HTTPS 与可索引地址，同时保留免费。
+
+**实现**
+
+- 用户站仓库 `qinggua123/qinggua123.github.io`（public），站点落在根路径，无需 base-path 改造。
+- `scripts/publish-pages.sh`：校验 `build:check` → 复制 `public/` → 剔除 `_headers` → 写 `.nojekyll` → 用 `GIT_ASKPASS`（令牌不进命令行/远端 URL）推送。
+- `deploy.sh pages`：先过 `scripts/verify-ci.sh` 的 CI 门禁再发布。
+- `seo-origin.txt` 切换为 `https://qinggua123.github.io`：canonical、`hreflang`、`x-default`、`robots` Allow、sitemap 8 条；服务器镜像的 canonical 也指向 Pages，避免重复收录。
+
+**验证**：`https://qinggua123.github.io/` 与 `/zh/` 200、404 双语、资源 200、sitemap 8 条、无 noindex；`/assets/calculator.js` 与仓库一致。
+
+**已知限制**：GitHub Pages 不支持 `_headers`，安全响应头减少且没有限流；HSTS 仍待自定义域名方案（OI-003）。
 
 ## 五、本轮修复记录
 

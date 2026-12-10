@@ -58,16 +58,28 @@ test('the smoke test covers every public route and header contract', () => {
     'PRINTCOST_BIND must be an IPv4 address',
     'Open TCP $port in your cloud security group',
     'scripts/verify-ci.sh',
-    '[release|up|config|status|logs|smoke|down|preview]',
+    'scripts/publish-pages.sh',
+    '[release|pages|up|config|status|logs|smoke|down|preview]',
   ]) a.ok(script.includes(check), check);
 });
 
 test('deploy.sh is valid bash', (t) => {
   if (!has('bash')) return t.skip('bash is not installed');
-  for (const file of ['deploy.sh', 'scripts/verify-ci.sh']) {
+  for (const file of ['deploy.sh', 'scripts/verify-ci.sh', 'scripts/publish-pages.sh']) {
     const result = spawnSync('bash', ['-n', path.join(root, file)], { encoding: 'utf8' });
     a.equal(result.status, 0, `${file}: ${result.stderr}`);
   }
+});
+
+test('the Pages publisher stays secret-safe and excludes server-only files', () => {
+  const script = read('scripts/publish-pages.sh');
+  a.match(script, /rm -f "\$tmp\/_headers"/);
+  a.match(script, /: > "\$tmp\/\.nojekyll"/);
+  a.match(script, /GIT_ASKPASS/);
+  a.match(script, /GIT_TERMINAL_PROMPT=0/);
+  a.match(script, /build\.mjs --check/);
+  a.doesNotMatch(script, /ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}/);
+  a.doesNotMatch(script, /password=\$\{?token/);
 });
 
 test('the CI gate refuses to deploy unverified commits', () => {

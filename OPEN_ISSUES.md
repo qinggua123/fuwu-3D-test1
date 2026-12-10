@@ -12,7 +12,7 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | OI-001 | P1 | PC-004 | 联系渠道未配置，Contact 页仍是占位文案 | 是 | 15 分钟 | 一个真实可达的邮箱或 Issues 地址 |
 | OI-002 | P2 | PC-015 | 未选择许可证，无 `LICENSE` / `NOTICE` | 否（但有分发风险） | 30 分钟 | 私有还是开源的决策 |
-| OI-003 | P1 | PC-010、PC-012 | 无域名 → 无 HTTPS；索引仍关闭、无 HSTS | 否（可用），但不可长期公开 | A 30 分钟 / B 1–2 小时 | A：Cloudflare 账号；B：域名 + DNS |
+| OI-003 | P1 | PC-010、PC-012 | 自定义域名与 HSTS（HTTPS 与索引已由 GitHub Pages 解决） | 否 | A 20 分钟 / B 1–2 小时 | 域名 + DNS |
 
 ---
 
@@ -108,37 +108,33 @@ B. 开源（MIT 或 Apache-2.0）
 
 ---
 
-## OI-003 · 无域名：没有 HTTPS，索引与 sitemap 仍关闭
+## OI-003 · 自定义域名与 HSTS（HTTPS、索引已由 GitHub Pages 解决）
 
-**现状**
+**现状（已改善）**
 
-- 公网入口是明文 `http://<SERVER_IP>:18473/`，没有受信任证书，因此也没有 HSTS。
-- 仓库没有 `seo-origin.txt`，构建处于默认 noindex 模式：
-  - 所有页面 `<meta name="robots" content="noindex,nofollow">`；
-  - `robots.txt` 为 `Disallow: /`；
-  - `sitemap.xml` 为空，没有 canonical / hreflang。
-- 站点本身不上传数据，计算全在浏览器本地，HTTP 的主要风险是链路监听与内容篡改。
+- 正式站：`https://qinggua123.github.io/`（中英双语），由 GitHub Pages 托管，自动 HTTPS，已开放索引。
+- `seo-origin.txt` 已提交为 `https://qinggua123.github.io`：页面带 canonical、`hreflang`、`x-default`；`robots.txt` 为 `Allow: /`；sitemap 含 8 条（中英各 4）。
+- 服务器直连 `http://<SERVER_IP>:18473/` 作为镜像/预览，页面 canonical 指向 Pages，避免重复收录。
+- 仍缺：自定义域名；HSTS。GitHub Pages 不支持 `_headers`，因此 CSP/COOP/X-Frame-Options/Referrer-Policy/Permissions-Policy/Cache-Control 响应头不会下发，只剩 HTML meta CSP。
 
-**解决路径 A（推荐，长期）：Cloudflare Pages 直传**
+**解决路径 A：给 GitHub Pages 绑定自定义域名（推荐，继续免费托管）**
 
-1. 在 Cloudflare Pages 创建项目，Direct Upload 上传 **`public/`** 目录（含 `/zh/`），
-   先拿到 `https://<project>.pages.dev`。
-2. 用真实地址重建 SEO：
+1. DNS：子域加 CNAME 指向 `qinggua123.github.io`；根域用 GitHub Pages 的 A 记录（或走 Cloudflare 代理）。
+2. 仓库 Settings → Pages → Custom domain 填域名，勾选 Enforce HTTPS，等待证书签发。
+3. 切换 canonical 并重新发布：
 
    ```bash
-   python3 prepare-seo.py https://<project>.pages.dev
+   python3 prepare-seo.py https://你的域名
    npm run build:check && npm test
+   bash deploy.sh pages
    ```
 
-   该命令会写 `seo-origin.txt`（发布开关），生成 canonical、`hreflang`、`x-default`、
-   开放 `robots.txt` 和 8 条 sitemap（中英各 4）。
-3. 重新上传 `public/`。Cloudflare 自动提供 HTTPS。
-4. 在 Search Console / Bing 提交 `https://<project>.pages.dev/sitemap.xml`。
+4. HSTS 仍无法设置（Pages 不支持自定义响应头）；需要 HSTS 走路径 B。
 
-**解决路径 B（保留当前服务器）：域名 + 反向代理自动 HTTPS**
+**解决路径 B：回到自托管 + 反向代理（可加 HSTS 与完整响应头）**
 
-1. 域名 A 记录指向服务器公网 IP；云安全组放行 TCP 80 和 443。
-2. 在服务器上安装反代（Caddy 示例，自动申请证书）：
+1. 域名 A 记录指向服务器公网 IP；安全组放行 80/443。
+2. Caddy 反代示例（自动证书 + HSTS）：
 
    ```
    printcost.example.com {
@@ -148,35 +144,24 @@ B. 开源（MIT 或 Apache-2.0）
    }
    ```
 
-3. 收口直连端口：`.env` 改 `PRINTCOST_BIND=127.0.0.1`（只让反代访问），
-   在安全组删除 18473 入站；`bash deploy.sh up`。
-4. 生成 SEO 并重建：
-
-   ```bash
-   python3 prepare-seo.py https://printcost.example.com
-   bash deploy.sh up && bash deploy.sh smoke
-   ```
+3. `.env` 改 `PRINTCOST_BIND=127.0.0.1`，安全组删除 18473 入站；`bash deploy.sh up`。
+4. `python3 prepare-seo.py https://printcost.example.com` 后重新部署；同时删除 GitHub Pages 自定义域名或让它 canonical 指向自托管站。
 
 **验收标准**
 
-- `curl -I https://<host>/` 返回 200，且带 `Strict-Transport-Security`；HTTP 自动跳转 HTTPS。
-- `curl -s https://<host>/robots.txt` 为 `Allow: /` 且包含 Sitemap 行。
-- `sitemap.xml` 有 8 条 URL；首页与 `/zh/` 页面都含 canonical 与 `hreflang="en" / "zh-CN"`。
-- 中英文页面均无 `noindex`；`/404.html` 仍保持 noindex。
-- Search Console 能成功抓取 sitemap。
+- `curl -I https://<host>/` 返回 200，`Content-Type` 带 `charset=utf-8`。
+- 页面含 canonical 与 `hreflang="en" / "zh-CN"`；`robots.txt` 为 Allow；sitemap 8 条；页面无 `noindex`（`/404.html` 除外）。
+- 路径 B 额外要求 `Strict-Transport-Security` 存在，且 HTTP 自动跳转 HTTPS。
+- 若两个地址同时在线，非正式那份必须 canonical 指向正式站。
 
 **回滚**
 
 ```bash
-python3 prepare-seo.py --revert   # 回到 noindex，sitemap 清空
-# 路径 B 还需把 .env 的 PRINTCOST_BIND 改回 0.0.0.0 或移除反代
-bash deploy.sh up && bash deploy.sh smoke
+python3 prepare-seo.py --revert     # 回到 noindex
+bash deploy.sh pages && bash deploy.sh up
 ```
 
-**备注**
-
-- HSTS 只能在确认全站 HTTPS 后开启；纯 HTTP 阶段不要加。
-- `seo-origin.txt` 建议在开启索引后提交到仓库，这样 CI 的 `build:check` 能复现同样的 canonical。
+删除 Pages 自定义域名后恢复 `*.github.io` 地址。
 
 
 ---
