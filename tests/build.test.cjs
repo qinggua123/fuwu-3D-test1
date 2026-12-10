@@ -34,7 +34,7 @@ test('every page carries the generation banner and one SEO block', () => {
     a.equal((html.match(/SEO_END/g) || []).length, 1, file);
     a.match(html, /<meta http-equiv="Content-Security-Policy" content="default-src 'none'/);
     a.doesNotMatch(html, /<script[^>]+src="(?:\/\/|https?:)/);
-    a.doesNotMatch(html, /<link[^>]+href="(?:\/\/|https?:)/);
+    a.doesNotMatch(html, /<link rel="(?:stylesheet|icon)"[^>]+href="(?:\/\/|https?:)/);
   }
 });
 

@@ -78,6 +78,9 @@ case "$action" in
   require_header Referrer-Policy "no-referrer" "$headers"
   require_header Cache-Control "no-cache" "$headers"
   echo "All routes, healthcheck, 404 page, charset and security headers passed." ;;
+ pages)
+  bash scripts/verify-ci.sh --wait "${CI_WAIT:-240}"
+  bash scripts/publish-pages.sh ;;
  up|config|status|logs|down)
   need docker "Install Docker Engine 28+, Docker Compose v2 and start Docker. See README.md."
   docker compose version >/dev/null
@@ -108,5 +111,5 @@ case "$action" in
     logs) "${cmd[@]}" logs --tail=80 web ;;
     down) "${cmd[@]}" down ;;
   esac ;;
- *) echo 'Usage: bash deploy.sh [release|up|config|status|logs|smoke|down|preview]' >&2; exit 2 ;;
+ *) echo 'Usage: bash deploy.sh [release|pages|up|config|status|logs|smoke|down|preview]' >&2; exit 2 ;;
 esac

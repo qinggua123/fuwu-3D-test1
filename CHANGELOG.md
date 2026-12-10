@@ -9,6 +9,7 @@
 
 - `scripts/verify-ci.sh` 与 `bash deploy.sh release`：部署前强制要求 HEAD 已推送且 GitHub 四项检查全绿。
 - 仓库接入 GitHub（`qinggua123/fuwu-3D-test1`），CI 在 Node 18/20/22 与 compose 校验上全部通过。
+- GitHub Pages 发布：`https://qinggua123.github.io/`（`bash deploy.sh pages` + `scripts/publish-pages.sh`），canonical/sitemap/robots 指向 Pages，服务器直连作为镜像。
 - 仓库设为 public 并启用 `main` 分支保护：4 项必需检查、PR 合并、禁止 force push/删除，管理员同样受约束。
 
 ### Fixed
@@ -20,7 +21,7 @@
 
 - OI-001 配置真实联系渠道（发布阻塞）。
 - OI-002 选择许可证并补充 `LICENSE` / `NOTICE`。
-- OI-003 拿到域名后启用 HTTPS、HSTS 与索引（canonical / sitemap）。
+- OI-003 自定义域名与 HSTS（HTTPS 与索引已通过 GitHub Pages 解决）。
 
 ## [1.0.0] - 2026-12-10
 
