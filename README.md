@@ -12,6 +12,21 @@
 - 测试：`npm test`（等价于 `node --test tests/*.test.cjs`），共 45 项，覆盖计算逻辑、中英文 DOM、构建产物、nginx/compose 配置与 SEO 脚本。预览：`PRINTCOST_PORT=18473 npm run preview`。
 - 待办工单与验收标准见 [TICKETS.md](TICKETS.md)；范围与公式见 [SPEC.md](SPEC.md)，7 天节奏见 [TASKS.md](TASKS.md)。
 
+## 0.1 Git 版本管理
+
+- **分支**：`main` 始终保持可部署（trunk-based）。改动开短分支 `feat/xxx`、`fix/xxx`，合并前跑
+  `npm run build:check && npm test && bash -n deploy.sh`。
+- **提交信息**：沿用 Conventional Commits（`feat:` / `fix:` / `docs:` / `chore:` / `test:`），一次提交只做一件事。
+- **标签**：发布用语义化版本 `git tag -a v1.0.1 -m "..."`；当前基线是 `v1.0.0`。里程碑记录在
+  [CHANGELOG.md](CHANGELOG.md)。
+- **日常检查**：`git status`、`git log --oneline --graph --decorate`、`git tag -l`。
+- **回滚部署**：`git switch --detach v1.0.0 && bash deploy.sh up`，验收后 `git switch main`。
+- **远程（可选）**：`git remote add origin <仓库地址> && git push -u origin main --tags`。
+- **不入库**：`.env`（绑定地址/端口）、`node_modules/`、`__pycache__/`、`*.zip`。
+  `seo-origin.txt` 是发布开关，开启索引后建议提交，便于 CI 复现 canonical。
+- **提交身份**：`git config user.name "..."`、`git config user.email "..."`（当前仓库是占位值，历史提交也使用该占位身份）。
+- **遗留事项**：未解决的发布前事项统一记在 [OPEN_ISSUES.md](OPEN_ISSUES.md)。
+
 ## 1. Linux 云服务器：Docker 启动（默认私有）
 把 ZIP 上传到你有写权限的目录，解压后执行：
 
