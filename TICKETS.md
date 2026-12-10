@@ -54,6 +54,7 @@
 | PC-020 | P1 | 国际化 | 仅英文界面，无中文页面 | DONE |
 | PC-021 | P2 | 货币 | 仅 12 种货币，取整与本地化未覆盖 | DONE |
 | PC-022 | P2 | 工程 | 私有仓库 Free 计划无法开启分支保护（改用发布门禁） | DONE |
+| PC-023 | P1 | 缺陷 | 已选货币仍提示「选择支持的货币」 | DONE |
 
 ## 四、工单详情
 
@@ -184,6 +185,23 @@
 ### PC-021 · P2 · 32 种货币
 - **改动**：`calculator.js` 的 `currencies` 扩到 32 种（含 CNY、KRW、HKD、TWD、SGD、SAR、AED、VND 等）；`tests/calculator.test.cjs` 覆盖全部代码与最小单位，`tests/ui.test.cjs` 覆盖 JPY/KRW/CNY/VND 的中英文显示。
 - **说明**：取整仍按 `Intl.NumberFormat` 的 `maximumFractionDigits`（JPY/KRW/VND/IDR 为整数），只换单位不换汇。
+
+### PC-023 · P1 · 已选货币仍提示「选择支持的货币」
+
+**现象**：在 `/zh/` 或 `/` 选好货币后点击「计算」，仍显示「选择支持的货币。/ Choose a supported currency.」。线上页面与 `calculator.js` 的货币集合完全一致（32 种，`docker exec md5sum` 与仓库一致），因此不是部署缺文件。
+
+**根因（主）**：生成的 `<option>` 只有文本、**没有 `value` 属性**。按 HTML 规范，此时提交值回退为选项的**可见文本**；浏览器翻译（Google Translate、微信/QQ 浏览器）或扩展一旦改写文本（`USD → 美元`），`FormData` 就送出 `美元`，`calculator.js` 的 `currencies.includes()` 判定失败。同一原因也会让 `US dollar`、`usd`、` CNY ` 等写法失败。
+
+**根因（次）**：静态资源 URL 没有版本号。若浏览器在启用 `Cache-Control: no-cache` 之前缓存过旧 `calculator.js`（12 种货币），而页面已更新为 32 种，选择新货币（如 KRW）也会触发同一报错。
+
+**修复**
+
+1. `src/layout.mjs`：输出 `<option value="USD">USD</option>`，提交值不再依赖可见文本；`<select autocomplete="off">` 降低浏览器恢复旧状态的概率。
+2. `public/assets/calculator.js`：`currency` 先 `trim().toUpperCase()` 再校验，并返回归一化代码（`usd`、` CNY ` 均可）。
+3. `scripts/build.mjs`：对 css/js/i18n/favicon 计算内容哈希，页面统一引用 `?v=<10 位 hex>`；HTML 与脚本版本不可能再错配。
+4. 测试：每个 `<option>` 必须有 `value` 且与 `currencies` 数组完全一致、不允许无 `value` 选项；资源哈希一致性；货币大小写/空格归一；`美元` 仍按未知货币拒绝。
+
+**验收**：翻译或改写选项文本后提交值仍为 `USD`；32 种货币均可计算；`npm test` 49/49；`build:check` 通过；部署后 `smoke` 通过。
 
 ## 五、本轮修复记录
 

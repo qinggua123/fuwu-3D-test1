@@ -1,7 +1,7 @@
 # OPEN_ISSUES：未解决遗留问题
 
 当前线上：`http://<SERVER_IP>:18473/`（英文）、`http://<SERVER_IP>:18473/zh/`（中文）。
-快照：2026-12-10 · 基线标签 `v1.0.0` · 代码/部署均已通过 `npm test`（46/46）与 `bash deploy.sh smoke`。仓库为 public，`main` 已启用分支保护：4 项 CI 必需检查、PR 合并、禁止 force push 与删除、管理员同样受约束。
+快照：2026-12-10 · 基线标签 `v1.0.0` · 代码/部署均已通过 `npm test`（49/49）与 `bash deploy.sh smoke`。仓库为 public，`main` 已启用分支保护：4 项 CI 必需检查、PR 合并、禁止 force push 与删除、管理员同样受约束。
 
 本文件只记录**仍未关闭**的事项；已完成项见 [TICKETS.md](TICKETS.md)。关闭时请同时更新本文件、
 `TICKETS.md` 对应工单和 `CHANGELOG.md`。

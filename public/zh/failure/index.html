@@ -8,11 +8,11 @@
 <meta name="description" content="用重试模型和你自己的失败率，估算 FDM 打印失败带来的成本。">
 <!-- SEO_START --><meta name="robots" content="noindex,nofollow"><!-- SEO_END -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'">
-<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/assets/style.css">
-<script defer src="/assets/i18n-zh.js"></script>
-<script defer src="/assets/calculator.js"></script>
-<script defer src="/assets/app.js"></script>
+<link rel="icon" href="/assets/favicon.svg?v=ffa620cb62" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/style.css?v=ffa620cb62">
+<script defer src="/assets/i18n-zh.js?v=ffa620cb62"></script>
+<script defer src="/assets/calculator.js?v=ffa620cb62"></script>
+<script defer src="/assets/app.js?v=ffa620cb62"></script>
 </head>
 <body>
 <a class="skip" href="#main">跳到主要内容</a>
@@ -24,7 +24,7 @@
 <h2 id="inputs-heading">打印参数</h2>
 <p class="note">所有金额均按单件计算。切换货币只改单位，不做汇率换算。</p>
 <form id="inputs" aria-describedby="error">
-<div class="fields"><label>货币<select name="currency"><option>USD</option><option>EUR</option><option>CNY</option><option>GBP</option><option>JPY</option><option>KRW</option><option>INR</option><option>CAD</option><option>AUD</option><option>NZD</option><option>CHF</option><option>HKD</option><option>SGD</option><option>TWD</option><option>SEK</option><option>NOK</option><option>DKK</option><option>PLN</option><option>CZK</option><option>HUF</option><option>BRL</option><option>MXN</option><option>ZAR</option><option>TRY</option><option>AED</option><option>SAR</option><option>ILS</option><option>THB</option><option>MYR</option><option>IDR</option><option>PHP</option><option>VND</option></select></label>
+<div class="fields"><label>货币<select name="currency" autocomplete="off"><option value="USD">USD</option><option value="EUR">EUR</option><option value="CNY">CNY</option><option value="GBP">GBP</option><option value="JPY">JPY</option><option value="KRW">KRW</option><option value="INR">INR</option><option value="CAD">CAD</option><option value="AUD">AUD</option><option value="NZD">NZD</option><option value="CHF">CHF</option><option value="HKD">HKD</option><option value="SGD">SGD</option><option value="TWD">TWD</option><option value="SEK">SEK</option><option value="NOK">NOK</option><option value="DKK">DKK</option><option value="PLN">PLN</option><option value="CZK">CZK</option><option value="HUF">HUF</option><option value="BRL">BRL</option><option value="MXN">MXN</option><option value="ZAR">ZAR</option><option value="TRY">TRY</option><option value="AED">AED</option><option value="SAR">SAR</option><option value="ILS">ILS</option><option value="THB">THB</option><option value="MYR">MYR</option><option value="IDR">IDR</option><option value="PHP">PHP</option><option value="VND">VND</option></select></label>
 <label>耗材 (g)<input name="grams" value="150" inputmode="decimal" maxlength="20" autocomplete="off"></label>
 <label>耗材价格 / kg<input name="spool" value="22" inputmode="decimal" maxlength="20" autocomplete="off"></label>
 <label>打印时长（小时）<input name="hours" value="5" inputmode="decimal" maxlength="20" autocomplete="off"></label>

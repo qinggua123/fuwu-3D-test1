@@ -1,4 +1,4 @@
-const { test, before } = require('node:test'), a = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), { execFileSync } = require('node:child_process');
+const { test, before } = require('node:test'), a = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'), { execFileSync } = require('node:child_process');
 const root = path.join(__dirname, '..'), pub = path.join(root, 'public');
 const read = (p) => fs.readFileSync(path.join(pub, p), 'utf8');
 const exists = (p) => fs.existsSync(path.join(pub, p));
@@ -29,7 +29,7 @@ test('every page carries the generation banner and one SEO block', () => {
     a.match(html, /<meta name="viewport"/);
     a.match(html, /<a class="skip" href="#main">/);
     a.match(html, /<main id="main">/);
-    a.match(html, /<link rel="icon" href="\/assets\/favicon\.svg" type="image\/svg\+xml">/);
+    a.match(html, /<link rel="icon" href="\/assets\/favicon\.svg\?v=[0-9a-f]{10}" type="image\/svg\+xml">/);
     a.equal((html.match(/SEO_START/g) || []).length, 1, file);
     a.equal((html.match(/SEO_END/g) || []).length, 1, file);
     a.match(html, /<meta http-equiv="Content-Security-Policy" content="default-src 'none'/);
@@ -59,7 +59,7 @@ test('each language renders one shared calculator block', () => {
       for (const name of ['grams', 'spool', 'hours', 'watts', 'kwh', 'wear', 'labor', 'failure', 'fee', 'fixed', 'margin', 'price']) {
         a.equal((page.match(new RegExp(`name="${name}"`, 'g')) || []).length, 1, `${lang.code} ${name}`);
       }
-      a.match(page, /<select name="currency">/);
+      a.match(page, /<select name="currency"[^>]*>/);
       a.match(page, /aria-describedby="error"/);
       a.match(page, /id="live" class="sr-only" role="status"/);
       a.match(page, /id="warning" class="warning" role="status"/);
@@ -153,11 +153,46 @@ test('CSP and security headers agree across pages, nginx and Pages config', asyn
   }
 });
 
+test('currency options submit explicit codes, not translated labels', () => {
+  const { currencies } = require('../public/assets/calculator.js');
+  for (const { lang, page, file } of all().filter((x) => x.page.calculator)) {
+    const html = read(file);
+    a.match(html, /<select name="currency" autocomplete="off">/, file);
+    const options = [...html.matchAll(/<option value="([A-Z]{3})">\1<\/option>/g)].map((m) => m[1]);
+    a.deepEqual(options, currencies, `${file} options`);
+    a.equal((html.match(/<option(?![^>]*\bvalue=)/g) || []).length, 0, `${file} option without value`);
+    a.ok(html.includes(`/assets/i18n-${lang.code}.js?v=`), file);
+  }
+});
+
+test('client assets are referenced with one content hash', () => {
+  const files = [
+    'public/assets/style.css',
+    'public/assets/calculator.js',
+    'public/assets/app.js',
+    'public/assets/favicon.svg',
+    'public/assets/i18n-en.js',
+    'public/assets/i18n-zh.js',
+  ];
+  const hash = crypto.createHash('sha256');
+  for (const file of files) hash.update(fs.readFileSync(path.join(root, file)));
+  const version = hash.digest('hex').slice(0, 10);
+  for (const { file } of all()) {
+    const html = read(file);
+    a.ok(html.includes(`/assets/style.css?v=${version}`), file);
+    a.ok(html.includes(`/assets/favicon.svg?v=${version}`), file);
+    if (html.includes('<script')) a.ok(html.includes(`/assets/calculator.js?v=${version}`), file);
+    a.doesNotMatch(html, /(?:src|href)="\/assets\/[a-z0-9.-]+"/, `${file} unversioned asset`);
+  }
+  a.ok(read('404.html').includes(`/assets/style.css?v=${version}`));
+});
+
 test('every internal link points at a generated file', () => {
   for (const { file } of all().concat([{ file: '404.html' }])) {
     const html = read(file);
     for (const [, href] of html.matchAll(/href="(\/[^"]*)"/g)) {
-      const rel = href === '/' ? 'index.html' : href.endsWith('/') ? href.slice(1) + 'index.html' : href.slice(1);
+      const clean = href.split('?')[0];
+      const rel = clean === '/' ? 'index.html' : clean.endsWith('/') ? clean.slice(1) + 'index.html' : clean.slice(1);
       a.ok(exists(rel), `${file}: ${href} -> ${rel}`);
     }
   }

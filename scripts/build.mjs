@@ -4,6 +4,7 @@
 // Renders public/**/*.html, the per-language assets/i18n-*.js, sitemap.xml and
 // robots.txt from src/. `--check` fails when committed output is stale.
 
+import { createHash } from 'node:crypto';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -56,15 +57,28 @@ if (origin && !ORIGIN_RE.test(origin)) {
   fail('seo-origin.txt must be a bare https origin such as https://example.com');
 }
 
+// Version every client asset with a content hash so a cached HTML page can never
+// be paired with a different JS/CSS build (the cause of "unknown currency" reports
+// after a deploy). Query strings are ignored by both nginx and Cloudflare Pages.
+const i18nOutputs = new Map(
+  languages.map((lang) => [`public/assets/i18n-${lang.code}.js`, renderI18n(lang)]),
+);
+const versionHash = createHash('sha256');
+for (const file of ['public/assets/style.css', 'public/assets/calculator.js', 'public/assets/app.js', 'public/assets/favicon.svg']) {
+  versionHash.update(await readFile(path.join(root, file)));
+}
+for (const content of i18nOutputs.values()) versionHash.update(content);
+const assetVersion = versionHash.digest('hex').slice(0, 10);
+
 const outputs = new Map();
 for (const lang of languages) {
   for (const page of pages) {
     const file = `public${lang.prefix}${page.key === 'home' ? '/' : `/${page.key}/`}index.html`;
-    outputs.set(file, renderPage(page, lang, { origin, currencies: calculator.currencies }));
+    outputs.set(file, renderPage(page, lang, { origin, currencies: calculator.currencies, assetVersion }));
   }
-  outputs.set(`public/assets/i18n-${lang.code}.js`, renderI18n(lang));
 }
-outputs.set('public/404.html', renderNotFound());
+for (const [file, content] of i18nOutputs) outputs.set(file, content);
+outputs.set('public/404.html', renderNotFound(assetVersion));
 outputs.set('public/sitemap.xml', renderSitemap(origin));
 outputs.set('public/robots.txt', renderRobots(origin));
 
