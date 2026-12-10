@@ -71,7 +71,7 @@ ssh -N -L 127.0.0.1:18473:127.0.0.1:18473 username@SERVER_IP
 - 发布：`bash deploy.sh pages`。它先跑 `scripts/verify-ci.sh`（HEAD 必须已推送且 4 项检查全绿），再把 `public/` 同步到用户站仓库并触发 Pages 构建；发布脚本会剔除 `_headers`、写入 `.nojekyll`。
 - 首次启用：仓库 Settings → Pages → Source 选 `main` / `(root)`（本项目已通过 API 开启）。
 - canonical、`hreflang`、`robots.txt`、`sitemap.xml` 的 origin 存在 `seo-origin.txt`（当前 `https://qinggua123.github.io`，已提交，CI 会校验）。换地址用 `python3 prepare-seo.py https://新地址`，回退用 `--revert`。
-- GitHub Pages **不支持 `_headers`**：CSP、COOP、X-Frame-Options、Referrer-Policy、Permissions-Policy、Cache-Control 等响应头不会下发，只剩 HTML 内的 meta CSP，也没有每 IP 限流。需要完整响应头时用第 1 节的 nginx 或下面的 Cloudflare Pages。
+- GitHub Pages 实测已强制 HTTPS 并下发 `Strict-Transport-Security`（`max-age=31556952`），但 **不支持 `_headers`**：CSP、COOP、X-Frame-Options、Referrer-Policy、Permissions-Policy、Cache-Control 等响应头不会下发，只剩 HTML 内的 meta CSP，也没有每 IP 限流；HTML 缓存为 `max-age=600`。需要完整响应头时用第 1 节的 nginx 或下面的 Cloudflare Pages。
 - 服务器直连（2.2）保留为镜像/预览；它的页面 canonical 指向 Pages，避免重复收录。不需要公网直连时把 `.env` 的 `PRINTCOST_BIND` 改回 `127.0.0.1`。
 
 ### 2.1 备选：Cloudflare Pages
