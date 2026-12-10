@@ -217,7 +217,7 @@
 
 **验证**：`https://qinggua123.github.io/` 与 `/zh/` 200、404 双语、资源 200、sitemap 8 条、无 noindex；`/assets/calculator.js` 与仓库一致。
 
-**已知限制**：GitHub Pages 不支持 `_headers`，安全响应头减少且没有限流；HSTS 仍待自定义域名方案（OI-003）。
+**已知限制**：GitHub Pages 自带 HTTPS 强制与 HSTS，但不支持 `_headers`，CSP/COOP/X-Frame-Options 等自定义响应头缺失且没有限流；自定义域名见 OI-003。
 
 ## 五、本轮修复记录
 

@@ -12,7 +12,7 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | OI-001 | P1 | PC-004 | 联系渠道未配置，Contact 页仍是占位文案 | 是 | 15 分钟 | 一个真实可达的邮箱或 Issues 地址 |
 | OI-002 | P2 | PC-015 | 未选择许可证，无 `LICENSE` / `NOTICE` | 否（但有分发风险） | 30 分钟 | 私有还是开源的决策 |
-| OI-003 | P1 | PC-010、PC-012 | 自定义域名与 HSTS（HTTPS 与索引已由 GitHub Pages 解决） | 否 | A 20 分钟 / B 1–2 小时 | 域名 + DNS |
+| OI-003 | P1 | PC-010、PC-012 | 自定义域名（HTTPS/HSTS/索引已由 GitHub Pages 提供） | 否 | A 20 分钟 / B 1–2 小时 | 域名 + DNS |
 
 ---
 
@@ -108,14 +108,15 @@ B. 开源（MIT 或 Apache-2.0）
 
 ---
 
-## OI-003 · 自定义域名与 HSTS（HTTPS、索引已由 GitHub Pages 解决）
+## OI-003 · 自定义域名（HTTPS、HSTS、索引已由 GitHub Pages 提供）
 
 **现状（已改善）**
 
 - 正式站：`https://qinggua123.github.io/`（中英双语），由 GitHub Pages 托管，自动 HTTPS，已开放索引。
 - `seo-origin.txt` 已提交为 `https://qinggua123.github.io`：页面带 canonical、`hreflang`、`x-default`；`robots.txt` 为 `Allow: /`；sitemap 含 8 条（中英各 4）。
 - 服务器直连 `http://<SERVER_IP>:18473/` 作为镜像/预览，页面 canonical 指向 Pages，避免重复收录。
-- 仍缺：自定义域名；HSTS。GitHub Pages 不支持 `_headers`，因此 CSP/COOP/X-Frame-Options/Referrer-Policy/Permissions-Policy/Cache-Control 响应头不会下发，只剩 HTML meta CSP。
+- GitHub Pages 实测已下发 `Strict-Transport-Security: max-age=31556952`，并强制 HTTP → HTTPS；HSTS 这一项已完成。
+- 仍缺：自定义域名。GitHub Pages 不支持 `_headers`，因此 CSP/COOP/X-Frame-Options/Referrer-Policy/Permissions-Policy/Cache-Control 响应头不会下发，只剩 HTML meta CSP；HTML 缓存为 `max-age=600`（无法自定义）。
 
 **解决路径 A：给 GitHub Pages 绑定自定义域名（推荐，继续免费托管）**
 
@@ -129,7 +130,7 @@ B. 开源（MIT 或 Apache-2.0）
    bash deploy.sh pages
    ```
 
-4. HSTS 仍无法设置（Pages 不支持自定义响应头）；需要 HSTS 走路径 B。
+4. `github.io` 已带 HSTS；绑定自定义域名后请用 `curl -I` 复核 HSTS 是否保留，若没有则需路径 B 才能自定义响应头。
 
 **解决路径 B：回到自托管 + 反向代理（可加 HSTS 与完整响应头）**
 
