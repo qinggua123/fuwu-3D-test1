@@ -7,7 +7,7 @@
 - 仓库已初始化（`main` 分支，含 `.gitignore`、`package.json`、首个基线提交）。提交身份目前是占位值，请先改成你自己的：`git config user.name "你的名字" && git config user.email "你的邮箱"`。
 - 依赖：Node 18.13+（构建与测试）与 Python 3（预览/SEO 入口）。无 npm 依赖，不需要 `npm install`。
 - **页面只改 `src/site.mjs` 与 `src/layout.mjs`**，然后 `npm run build` 生成 `public/*/index.html`、`sitemap.xml`、`robots.txt`。直接改 `public/` 里的 HTML 会在下次构建时被覆盖。`npm run build:check` 用于确认提交的产物与源码一致（CI 会跑）。
-- 测试：`npm test`（等价于 `node --test tests/*.test.cjs`），共 40 项，覆盖计算逻辑、DOM、构建产物、nginx/compose 配置与 SEO 脚本。预览：`PRINTCOST_PORT=8080 npm run preview`。
+- 测试：`npm test`（等价于 `node --test tests/*.test.cjs`），共 40 项，覆盖计算逻辑、DOM、构建产物、nginx/compose 配置与 SEO 脚本。预览：`PRINTCOST_PORT=18473 npm run preview`。
 - 待办工单与验收标准见 [TICKETS.md](TICKETS.md)；范围与公式见 [SPEC.md](SPEC.md)，7 天节奏见 [TASKS.md](TASKS.md)。
 
 ## 1. Linux 云服务器：Docker 启动（默认私有）
@@ -20,15 +20,15 @@ bash deploy.sh up
 bash deploy.sh smoke
 ```
 
-前提：Docker Engine 28+、Docker Compose 2.20+（`up --wait` 需要）、Buildx、可用的 Docker 权限、curl（用于 smoke）；首次需要下载镜像。`deploy.sh up` 会在启动前检查 Engine/Compose/Buildx 版本并给出可操作的报错。未装时按照 https://docs.docker.com/engine/install/ 选择发行版，按 https://docs.docker.com/compose/install/linux/ 确认 Compose 插件。不要为了方便给不可信用户 Docker 访问权。默认监听服务器 **127.0.0.1:8080**，不改系统防火墙、不装新软件、不停止其他项目。如果 8080 已占用，使用 `PRINTCOST_PORT=18080 bash deploy.sh up`，且 smoke 和 SSH 同样使用 18080。镜像默认固定到 `nginxinc/nginx-unprivileged:stable-alpine3.24@sha256:f5116ed4…`（2026-10-19 核验），需要换版本时用 `NGINX_IMAGE` 覆盖并重新核验摘要。
+前提：Docker Engine 28+、Docker Compose 2.20+（`up --wait` 需要）、Buildx、可用的 Docker 权限、curl（用于 smoke）；首次需要下载镜像。`deploy.sh up` 会在启动前检查 Engine/Compose/Buildx 版本并给出可操作的报错。未装时按照 https://docs.docker.com/engine/install/ 选择发行版，按 https://docs.docker.com/compose/install/linux/ 确认 Compose 插件。不要为了方便给不可信用户 Docker 访问权。默认端口 **18473**（不是 8080，且低于 Linux 临时端口范围），默认绑定 **127.0.0.1**，不改系统防火墙、不装新软件、不停止其他项目。端口或绑定地址可用 `PRINTCOST_PORT` / `PRINTCOST_BIND` 或项目根目录的 `.env`（参考 `.env.example`，已被 git 忽略）覆盖；`deploy.sh` 只解析这两个键。镜像默认固定到 `nginxinc/nginx-unprivileged:stable-alpine3.24@sha256:f5116ed4…`（2026-10-19 核验），需要换版本时用 `NGINX_IMAGE` 覆盖并重新核验摘要。
 
 在你的电脑另开终端（登录用户和服务器地址用真实值）：
 
 ```bash
-ssh -N -L 127.0.0.1:8080:127.0.0.1:8080 username@SERVER_IP
+ssh -N -L 127.0.0.1:18473:127.0.0.1:18473 username@SERVER_IP
 ```
 
-浏览器打开 http://127.0.0.1:8080 。不用开放腾讯云安全组 8080。若你本地 8080 有冲突，可把 SSH 命令第一个 8080 改成 18080，再访问本地 18080。Docker 低于 28 时脚本拒绝启动以规避旧版本 localhost 发布边界问题。临时预览可在无 Docker 时使用 `bash deploy.sh preview`（需 Python 3，仅环回，非生产 HTTP 服务，无 Nginx 响应头）。
+浏览器打开 http://127.0.0.1:18473 。不用开放腾讯云安全组。若本地 18473 有冲突，可把 SSH 命令第一个 18473 改成 28473，再访问本地 28473。Docker 低于 28 时脚本拒绝启动以规避旧版本 localhost 发布边界问题。临时预览可在无 Docker 时使用 `bash deploy.sh preview`（需 Python 3，仅环回，非生产 HTTP 服务，无 Nginx 响应头）。
 
 排障：`bash deploy.sh config`、`bash deploy.sh status`、`bash deploy.sh logs`。仅停止此项目：`bash deploy.sh down`。没有持久数据卷。升级前备份旧 ZIP，回滚时用旧版本目录运行旧包的 up；避免同端口同时启动两个实例。
 
@@ -41,7 +41,24 @@ ssh -N -L 127.0.0.1:8080:127.0.0.1:8080 username@SERVER_IP
 ## 2. 正式公开，无域名时建议 Cloudflare Pages
 - 用 [Pages Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/) 上传 **public** 目录中的文件，而非整个源码 ZIP。可先拿到实际 pages.dev 地址，无须腾讯云承担访问流量。
 - 确认实际 HTTPS 地址及联系渠道后，在 `src/site.mjs` 设置 `contactEmail` 并 `npm run build`；然后运行 `python3 prepare-seo.py https://你的实际项目.pages.dev`（换成完整真实英文主机名）。该命令把 origin 写入 `seo-origin.txt`，再调用 `npm run build` 生成 canonical、robots 和 sitemap（需要 Node 18+）。`python3 prepare-seo.py --revert` 可回到 noindex 默认。之后再重传 **public** 目录。发布前验证 sitemap、robots、HTTPS、CSP 和复制报价。`_headers` 是给 Pages 的；Linux 容器的响应头来自 `nginx.conf`，两者由测试保证一致。
-- 若未来在腾讯云正式承载公网，请先确保公网 HTTPS 和已有反向代理可安全配置；仅让反代转发给 127.0.0.1:8080，不要把预览端口改为公开。若反代也在容器里，不能把其自己的 127.0.0.1 当宿主机；按现有网络拓扑再接，不要照搬。
+- 若未来在腾讯云正式承载公网，请先确保公网 HTTPS 和已有反向代理可安全配置；仅让反代转发给 127.0.0.1:18473。若反代也在容器里，不能把其自己的 127.0.0.1 当宿主机；按现有网络拓扑再接，不要照搬。
+
+## 2.1 无域名、直接公网 HTTP（当前服务器部署方式）
+
+没有域名时无法申请受信任的 HTTPS 证书，因此只能暴露明文 HTTP。适合先验证需求，不适合处理敏感信息；本站所有计算都在浏览器本地完成，不会上传金额或客户数据，风险主要是内容被篡改或链路被监听。
+
+```bash
+cp .env.example .env      # 首次
+# 编辑 .env：PRINTCOST_PORT=18473、PRINTCOST_BIND=0.0.0.0
+bash deploy.sh up
+bash deploy.sh smoke
+```
+
+- 端口 **18473**（可通过 `.env` / `PRINTCOST_PORT` 修改），在云厂商安全组放行 **TCP 18473** 入站；这是唯一需要的手动网络配置，本仓库不改安全组和系统防火墙。
+- nginx 已带每 IP 限流（`30r/s`、burst 60、超限 429）与只读静态文件，容器只 `cap_drop ALL` 且非 root。
+- 访问地址：`http://服务器公网IP:18473/`。
+- 回退到私有模式：把 `.env` 的 `PRINTCOST_BIND` 改回 `127.0.0.1`（或删除 `.env`）后重新 `bash deploy.sh up`，并在安全组移除该端口。
+- 拿到域名后建议改用反向代理 + Let's Encrypt 自动 HTTPS，或直接把 `public/` 上传 Cloudflare Pages；届时把 `PRINTCOST_BIND` 改回 `127.0.0.1` 并加 HSTS。
 - 上线后在手机和电脑测试。打开开发者工具 Network，页面加载后改变输入/复制报价，应没有计算数据请求。默认 noindex 和 robots 不代表访问控制；保密靠不发布或真实认证。
 
 ## 3. 复现核算

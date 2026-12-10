@@ -5,7 +5,7 @@ services:
       args:
         NGINX_IMAGE: "${NGINX_IMAGE:-nginxinc/nginx-unprivileged:stable-alpine3.24@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03}"
     ports:
-      - "127.0.0.1:${PRINTCOST_PORT:-8080}:8080"
+      - "${PRINTCOST_BIND:-127.0.0.1}:${PRINTCOST_PORT:-18473}:18473"
     restart: unless-stopped
     read_only: true
     tmpfs:
@@ -22,7 +22,7 @@ services:
         max-file: "2"
     # nginx-unprivileged alpine images ship busybox; re-check this probe if the base image changes.
     healthcheck:
-      test: ["CMD", "/bin/busybox", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      test: ["CMD", "/bin/busybox", "wget", "-qO", "/dev/null", "http://127.0.0.1:18473/healthz"]
       interval: 15s
       timeout: 3s
       retries: 3

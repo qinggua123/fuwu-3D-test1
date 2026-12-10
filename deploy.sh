@@ -1,11 +1,33 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 cd -- "$(dirname -- "$0")"
-port=${PRINTCOST_PORT:-8080}
+
+# Optional .env (gitignored) may set PRINTCOST_PORT / PRINTCOST_BIND.
+# Only those two keys are read, so a stray .env cannot inject shell commands.
+if [[ -f .env ]]; then
+  while IFS='=' read -r key value; do
+    [[ "$key" =~ ^PRINTCOST_(PORT|BIND)$ ]] || continue
+    value=${value%$'\r'}
+    value=${value%\"}; value=${value#\"}
+    if [[ ! "$value" =~ ^[0-9.:]+$ ]]; then
+      echo ".env: invalid value for $key" >&2; exit 2
+    fi
+    export "$key=$value"
+  done < .env
+fi
+
+port=${PRINTCOST_PORT:-18473}
 if ! [[ "$port" =~ ^[1-9][0-9]{0,4}$ ]] || (( port < 1024 || port > 65535 )); then
   echo "PRINTCOST_PORT must be an integer from 1024 to 65535." >&2; exit 2
 fi
-export PRINTCOST_PORT="$port"
+bind=${PRINTCOST_BIND:-127.0.0.1}
+if [[ ! "$bind" =~ ^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$ ]]; then
+  echo "PRINTCOST_BIND must be an IPv4 address such as 127.0.0.1 or 0.0.0.0." >&2; exit 2
+fi
+for octet in "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" "${BASH_REMATCH[3]}" "${BASH_REMATCH[4]}"; do
+  (( 10#$octet <= 255 )) || { echo "PRINTCOST_BIND has an octet above 255: $bind" >&2; exit 2; }
+done
+export PRINTCOST_PORT="$port" PRINTCOST_BIND="$bind"
 base="http://127.0.0.1:$port"
 action=${1:-up}
 
@@ -68,7 +90,11 @@ case "$action" in
   cmd=(docker compose --project-name printcost-tools --file compose.yaml)
   case "$action" in
     up) "${cmd[@]}" config --quiet; "${cmd[@]}" up -d --build --wait --wait-timeout 75
-        echo "Ready on $base (server loopback only)." ;;
+        if [[ "$bind" == "0.0.0.0" ]]; then
+          echo "Ready on 0.0.0.0:$port (all interfaces). Open TCP $port in your cloud security group, and note this is plain HTTP without a domain."
+        else
+          echo "Ready on 127.0.0.1:$port (loopback only)."$'\n'"Use an SSH tunnel: ssh -N -L $port:127.0.0.1:$port USER@SERVER"
+        fi ;;
     config) "${cmd[@]}" config --quiet ;;
     status) "${cmd[@]}" ps ;;
     logs) "${cmd[@]}" logs --tail=80 web ;;

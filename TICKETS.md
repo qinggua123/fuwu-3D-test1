@@ -50,6 +50,7 @@
 | PC-016 | P3 | 部署脚本 | 未校验 Compose ≥ 2.20 / buildx，健康检查绑定 busybox | DONE |
 | PC-017 | P3 | 可观测性 | `access_log off` 后无按需开启说明 | DONE |
 | PC-018 | P3 | 测试 | 货币格式断言依赖 ICU 数据 | DONE |
+| PC-019 | P1 | 部署 | 无域名公网部署：改用 18473 端口、可配置绑定地址、每 IP 限流 | DONE（待安全组放行） |
 
 ## 四、工单详情
 
@@ -164,6 +165,12 @@
 - **现象**：断言 `'USD\u00a013.32'`（不换行空格）依赖 Node 的 full-icu 与 locale 数据；small-icu 构建或不同 Node 版本可能格式不同。
 - **建议**：断言前把 `\u00a0`/普通空格归一化，或只断言数字部分；README 注明 Node 18+ 官方构建。
 - **验收**：CI 多 Node 版本（18/20/22）稳定通过。
+
+### PC-019 · P1 · 无域名公网部署
+- **背景**：服务器有公网 IP 43.166.134.9、无域名，因此无法使用受信任 HTTPS。
+- **改动**：端口 8080 → **18473**（nginx/compose/healthcheck/EXPOSE/deploy.sh 全链路一致，低于 Linux 临时端口范围，不在 `/etc/services`）；compose 端口映射改为 `${PRINTCOST_BIND:-127.0.0.1}:${PRINTCOST_PORT:-18473}:18473`；新增 `.env.example`，`deploy.sh` 只解析 `.env` 中的 `PRINTCOST_PORT`/`PRINTCOST_BIND` 并校验 IPv4；nginx 增加每 IP 限流（30r/s、burst 60、429）。
+- **验证**：容器 healthy；`smoke` 通过；`ss` 显示 `0.0.0.0:18473`；8080 已关闭；外部 6 个探测节点访问 18473 全部超时、访问 22 成功 → 阻塞点在云安全组，主机防火墙策略为 ACCEPT，未做改动。
+- **剩余动作（需控制台权限）**：在云服务器安全组放行 TCP 18473 入站；随后用浏览器打开 `http://43.166.134.9:18473/`。无域名期间保持 `noindex` + `robots Disallow`；拿到域名后按 README 2 节生成 canonical 并改用 HTTPS。
 
 ## 五、本轮修复记录
 

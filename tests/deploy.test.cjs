@@ -6,7 +6,7 @@ const has = (cmd) => spawnSync(cmd, ['--version'], { stdio: 'ignore' }).status =
 test('nginx is a static GET-only server with the documented headers', () => {
   const nginx = read('nginx.conf');
   const patterns = [
-    /listen 8080;/,
+    /listen 18473;/,
     /server_name _;/,
     /server_tokens off;/,
     /absolute_redirect off;/,
@@ -15,6 +15,9 @@ test('nginx is a static GET-only server with the documented headers', () => {
     /autoindex off;/,
     /access_log off;/,
     /error_page 404 \/404\.html;/,
+    /limit_req_zone \$binary_remote_addr zone=printcost:10m rate=30r\/s;/,
+    /limit_req zone=printcost burst=60 nodelay;/,
+    /limit_req_status 429;/,
     /add_header Content-Security-Policy "[^"]*connect-src 'none'[^"]*" always;/,
     /add_header X-Content-Type-Options nosniff always;/,
     /add_header X-Frame-Options DENY always;/,
@@ -51,6 +54,8 @@ test('the smoke test covers every public route and header contract', () => {
     'Cache-Control',
     'Docker Compose 2.20',
     'docker buildx version',
+    'PRINTCOST_BIND must be an IPv4 address',
+    'Open TCP $port in your cloud security group',
   ]) a.ok(script.includes(check), check);
 });
 
@@ -62,7 +67,8 @@ test('deploy.sh is valid bash', (t) => {
 
 test('compose keeps the container private, read-only and locked down', () => {
   const compose = read('compose.yaml');
-  a.match(compose, /ports:\s*\n\s*- "127\.0\.0\.1:\$\{PRINTCOST_PORT:-8080\}:8080"/);
+  a.match(compose, /ports:\s*\n\s*- "\$\{PRINTCOST_BIND:-127\.0\.0\.1\}:\$\{PRINTCOST_PORT:-18473\}:18473"/);
+  a.match(compose, /http:\/\/127\.0\.0\.1:18473\/healthz/);
   a.match(compose, /restart: unless-stopped/);
   a.match(compose, /read_only: true/);
   a.match(compose, /tmpfs:/);
@@ -91,7 +97,7 @@ test('the Docker build context only ships the site and nginx config', () => {
   const dockerfile = read('Dockerfile');
   a.match(dockerfile, /COPY --chmod=644 nginx\.conf \/etc\/nginx\/conf\.d\/default\.conf/);
   a.match(dockerfile, /COPY public\/ \/usr\/share\/nginx\/html\//);
-  a.match(dockerfile, /EXPOSE 8080/);
+  a.match(dockerfile, /EXPOSE 18473/);
 });
 
 test('package.json exposes the documented scripts without dependencies', () => {
