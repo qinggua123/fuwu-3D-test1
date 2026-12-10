@@ -1,0 +1,26 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# Node (tests only; no runtime dependencies)
+node_modules/
+npm-debug.log*
+coverage/
+
+# Python (prepare-seo.py, local preview)
+__pycache__/
+*.pyc
+.venv/
+
+# Local secrets / env overrides
+.env
+.env.*
+!.env.example
+
+# Release artifacts
+*.zip
+*.tar.gz
+dist/
