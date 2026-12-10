@@ -1,29 +1,59 @@
 #!/usr/bin/env python3
-"""Generate canonical URLs/robots/sitemap after the actual HTTPS hostname is known."""
-import argparse, html, re
+"""Set the public HTTPS origin, then regenerate canonical URLs, robots.txt and sitemap.xml.
+
+Usage:
+    python3 prepare-seo.py https://your-project.pages.dev
+    python3 prepare-seo.py --revert
+
+The origin is stored in seo-origin.txt and consumed by scripts/build.mjs, so a later
+`npm run build` reproduces the same canonical links instead of silently reverting to
+noindex. `--revert` removes the origin and rebuilds the noindex default.
+"""
+import argparse
+import re
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 from urllib.parse import urlsplit
 
-parser = argparse.ArgumentParser()
-parser.add_argument("origin", help="HTTPS origin, for example https://YOUR-ACTUAL-PROJECT.pages.dev")
-arg = parser.parse_args().origin
-u = urlsplit(arg)
-if u.scheme != "https" or u.netloc != u.hostname or u.path not in ("", "/") or u.query or u.fragment or not re.fullmatch(r"(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}", u.hostname or ""):
-    parser.error("Please use a public HTTPS hostname with no user info, port, path or query.")
-base = "https://" + u.hostname
-root = Path(__file__).resolve().parent / "public"
-locs = []
-for file in sorted(root.rglob("index.html")):
-    part = file.parent.relative_to(root).as_posix()
-    url = base + ("/" if part == "." else "/" + part + "/")
-    locs.append(url)
-    text = file.read_text(encoding="utf-8")
-    meta = f'<!-- SEO_START --><link rel="canonical" href="{html.escape(url, quote=True)}"><!-- SEO_END -->'
-    new, count = re.subn(r"<!-- SEO_START -->.*?<!-- SEO_END -->", lambda _: meta, text, flags=re.S)
-    if count != 1:
-        raise SystemExit(f"Invalid SEO markers: {file}")
-    file.write_text(new, encoding="utf-8")
-(root / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"  <url><loc>{html.escape(x)}</loc></url>\n" for x in locs) + "</urlset>\n", encoding="utf-8")
-(root / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {base}/sitemap.xml\n", encoding="utf-8")
-print(f"Prepared {len(locs)} canonical links for {base}.")
+ROOT = Path(__file__).resolve().parent
+ORIGIN_FILE = ROOT / "seo-origin.txt"
+HOST_RE = re.compile(r"(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}")
 
+
+def validate(value):
+    u = urlsplit(value)
+    if u.scheme != "https" or u.netloc != u.hostname or u.path not in ("", "/") or u.query or u.fragment:
+        raise ValueError("use a public HTTPS hostname with no user info, port, path or query")
+    if not HOST_RE.fullmatch(u.hostname or ""):
+        raise ValueError("use a public HTTPS hostname (lowercase, at least one dot)")
+    return "https://" + u.hostname
+
+
+def build(node):
+    subprocess.run([node, str(ROOT / "scripts" / "build.mjs")], cwd=ROOT, check=True)
+
+
+parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+source = parser.add_mutually_exclusive_group(required=True)
+source.add_argument("origin", nargs="?", help="public HTTPS origin, e.g. https://your-project.pages.dev")
+source.add_argument("--revert", action="store_true", help="remove the stored origin and return to noindex")
+args = parser.parse_args()
+
+node = shutil.which("node")
+if not node:
+    sys.exit("Node.js 18+ is required to regenerate public/ (see README.md).")
+
+if args.revert:
+    ORIGIN_FILE.unlink(missing_ok=True)
+    build(node)
+    print("Reverted to noindex mode; robots.txt disallows all crawlers.")
+else:
+    try:
+        base = validate(args.origin)
+    except ValueError as error:
+        parser.error(str(error))
+    ORIGIN_FILE.write_text(base + "\n", encoding="utf-8")
+    build(node)
+    print(f"Prepared canonical URLs, robots.txt and sitemap for {base}.")

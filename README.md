@@ -5,8 +5,9 @@
 ## 0. 本地开发与仓库初始化
 
 - 仓库已初始化（`main` 分支，含 `.gitignore`、`package.json`、首个基线提交）。提交身份目前是占位值，请先改成你自己的：`git config user.name "你的名字" && git config user.email "你的邮箱"`。
-- 依赖：Node 18.13+（仅测试用）与 Python 3（预览/SEO）。无 npm 依赖，不需要 `npm install`。
-- 测试：`npm test`（等价于 `node --test tests/*.test.cjs`）。预览：`PRINTCOST_PORT=8080 npm run preview`。
+- 依赖：Node 18.13+（构建与测试）与 Python 3（预览/SEO 入口）。无 npm 依赖，不需要 `npm install`。
+- **页面只改 `src/site.mjs` 与 `src/layout.mjs`**，然后 `npm run build` 生成 `public/*/index.html`、`sitemap.xml`、`robots.txt`。直接改 `public/` 里的 HTML 会在下次构建时被覆盖。`npm run build:check` 用于确认提交的产物与源码一致（CI 会跑）。
+- 测试：`npm test`（等价于 `node --test tests/*.test.cjs`），共 40 项，覆盖计算逻辑、DOM、构建产物、nginx/compose 配置与 SEO 脚本。预览：`PRINTCOST_PORT=8080 npm run preview`。
 - 待办工单与验收标准见 [TICKETS.md](TICKETS.md)；范围与公式见 [SPEC.md](SPEC.md)，7 天节奏见 [TASKS.md](TASKS.md)。
 
 ## 1. Linux 云服务器：Docker 启动（默认私有）
@@ -19,7 +20,7 @@ bash deploy.sh up
 bash deploy.sh smoke
 ```
 
-前提：Docker Engine 28+、Docker Compose v2（支持 up --wait）、可用的 Docker 权限、curl（用于 smoke）；首次需要下载镜像。未装时按照 https://docs.docker.com/engine/install/ 选择发行版，按 https://docs.docker.com/compose/install/linux/ 确认 Compose 插件。不要为了方便给不可信用户 Docker 访问权。默认监听服务器 **127.0.0.1:8080**，不改系统防火墙、不装新软件、不停止其他项目。如果 8080 已占用，使用 `PRINTCOST_PORT=18080 bash deploy.sh up`，且 smoke 和 SSH 同样使用 18080。镜像默认 stable-alpine，正式上线前尽量在现有 Compose 环境内用 NGINX_IMAGE 指定经过核验的摘要来锁定版本。
+前提：Docker Engine 28+、Docker Compose 2.20+（`up --wait` 需要）、Buildx、可用的 Docker 权限、curl（用于 smoke）；首次需要下载镜像。`deploy.sh up` 会在启动前检查 Engine/Compose/Buildx 版本并给出可操作的报错。未装时按照 https://docs.docker.com/engine/install/ 选择发行版，按 https://docs.docker.com/compose/install/linux/ 确认 Compose 插件。不要为了方便给不可信用户 Docker 访问权。默认监听服务器 **127.0.0.1:8080**，不改系统防火墙、不装新软件、不停止其他项目。如果 8080 已占用，使用 `PRINTCOST_PORT=18080 bash deploy.sh up`，且 smoke 和 SSH 同样使用 18080。镜像默认固定到 `nginxinc/nginx-unprivileged:stable-alpine3.24@sha256:f5116ed4…`（2026-10-19 核验），需要换版本时用 `NGINX_IMAGE` 覆盖并重新核验摘要。
 
 在你的电脑另开终端（登录用户和服务器地址用真实值）：
 
@@ -31,9 +32,15 @@ ssh -N -L 127.0.0.1:8080:127.0.0.1:8080 username@SERVER_IP
 
 排障：`bash deploy.sh config`、`bash deploy.sh status`、`bash deploy.sh logs`。仅停止此项目：`bash deploy.sh down`。没有持久数据卷。升级前备份旧 ZIP，回滚时用旧版本目录运行旧包的 up；避免同端口同时启动两个实例。
 
+`smoke` 现在会检查全部路由、自定义 404、`/_headers` 不可访问、healthz、CSP、`Content-Type: text/html; charset=utf-8`、`X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy` 和 `Cache-Control`。
+
+镜像漏洞复核（可选，需登录 Docker Hub 或用本地扫描器）：`docker scout cves nginxinc/nginx-unprivileged@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03` 或 `trivy image nginxinc/nginx-unprivileged@sha256:f5116ed4…`。升级摘要前先跑一次并把结果记入变更单。
+
+容器默认关闭 access log 以配合隐私说明。临时排查时用 `docker compose exec web nginx -T` 查看合并后的配置；需要请求日志时，临时把 `nginx.conf` 的 `access_log off;` 改为 `access_log /dev/stdout;`（`read_only` 不需要改），排查后改回并重新 `bash deploy.sh up`。注意这会把访问元数据写入容器日志。
+
 ## 2. 正式公开，无域名时建议 Cloudflare Pages
 - 用 [Pages Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/) 上传 **public** 目录中的文件，而非整个源码 ZIP。可先拿到实际 pages.dev 地址，无须腾讯云承担访问流量。
-- 确认实际 HTTPS 地址及联系渠道后，编辑 public/contact/index.html，并运行 `python3 prepare-seo.py https://你的实际项目.pages.dev`（换成完整真实英文主机名），再重传 public。发布前验证 sitemap、robots、HTTPS、CSP 和复制报价。_headers 是给 Pages 的；Linux 容器的响应头来自 nginx.conf。
+- 确认实际 HTTPS 地址及联系渠道后，在 `src/site.mjs` 设置 `contactEmail` 并 `npm run build`；然后运行 `python3 prepare-seo.py https://你的实际项目.pages.dev`（换成完整真实英文主机名）。该命令把 origin 写入 `seo-origin.txt`，再调用 `npm run build` 生成 canonical、robots 和 sitemap（需要 Node 18+）。`python3 prepare-seo.py --revert` 可回到 noindex 默认。之后再重传 **public** 目录。发布前验证 sitemap、robots、HTTPS、CSP 和复制报价。`_headers` 是给 Pages 的；Linux 容器的响应头来自 `nginx.conf`，两者由测试保证一致。
 - 若未来在腾讯云正式承载公网，请先确保公网 HTTPS 和已有反向代理可安全配置；仅让反代转发给 127.0.0.1:8080，不要把预览端口改为公开。若反代也在容器里，不能把其自己的 127.0.0.1 当宿主机；按现有网络拓扑再接，不要照搬。
 - 上线后在手机和电脑测试。打开开发者工具 Network，页面加载后改变输入/复制报价，应没有计算数据请求。默认 noindex 和 robots 不代表访问控制；保密靠不发布或真实认证。
 
@@ -46,4 +53,4 @@ node --test tests/*.test.cjs
 
 ## 本包测试记录
 
-已验证：12 项 Node 逻辑和 DOM 模拟用例、12 条本地 HTTP 路由、Shell 语法及端口拒绝逻辑、Compose YAML 结构、sitemap/canonical 生成。构建环境未安装 Docker，也未在你的腾讯云执行。容器启动、Nginx 实际响应头、真实手机/桌面和浏览器网络面板仍需按上述命令验收。
+已验证：40 项 Node 用例（计算逻辑与边界/属性测试、DOM 与剪贴板模拟、构建产物与四页一致性、nginx/compose/Dockerfile 契约、`prepare-seo.py` 生成与幂等/非法 origin/回滚）、Shell 语法及版本检查分支、Compose YAML 结构。构建环境未安装 Docker，也未在你的腾讯云执行。容器启动、Nginx 实际响应头、真实手机/桌面和浏览器网络面板仍需按上述命令验收。

@@ -32,24 +32,24 @@
 
 | ID | 优先级 | 领域 | 标题 | 状态 |
 | --- | --- | --- | --- | --- |
-| PC-001 | P1 | 可维护性 | 四个计算页表单/结果区 HTML 完全重复（4×3140 字符） | OPEN |
-| PC-002 | P1 | 服务端 | `nginx.conf` 未声明 `charset utf-8`，页面含非 ASCII 字符 | OPEN |
-| PC-003 | P1 | 体验/服务端 | 缺 favicon 与自定义 404 页面 | OPEN |
-| PC-004 | P1 | 上线 | Contact 页无真实联系渠道（发布阻塞） | OPEN |
-| PC-005 | P1 | 供应链 | 镜像 tag 浮动，未锁定 digest，无镜像扫描 | OPEN |
-| PC-006 | P2 | 测试 | HTTP 路由/安全头校验依赖 Docker，不可离线复现 | OPEN |
-| PC-007 | P2 | 测试 | `prepare-seo.py` 无自动化测试 | OPEN |
-| PC-008 | P2 | 测试 | 计算核心边界/属性测试缺失 | OPEN |
-| PC-009 | P2 | 可访问性 | 结果区无 `aria-live`，错误未关联字段，无跳转链接 | OPEN |
-| PC-010 | P2 | 安全头 | 缺缓存策略与 COOP/HSTS（Pages 与反代场景） | OPEN |
-| PC-011 | P2 | 体验 | 费率+目标利润率接近 100% 时建议价爆炸且无提示 | OPEN |
-| PC-012 | P2 | SEO | sitemap 收录法务页且首页不在首位 | OPEN |
-| PC-013 | P2 | 工程 | 无 CI（测试/语法/配置校验） | OPEN |
-| PC-014 | P3 | 健壮性 | `parse()` 拒绝数值型指数形式入参（`1e-7`） | OPEN |
-| PC-015 | P3 | 合规 | 未选择 LICENSE，无第三方 NOTICE | OPEN |
-| PC-016 | P3 | 部署脚本 | 未校验 Compose ≥ 2.20 / buildx，健康检查绑定 busybox | OPEN |
-| PC-017 | P3 | 可观测性 | `access_log off` 后无按需开启说明 | OPEN |
-| PC-018 | P3 | 测试 | 货币格式断言依赖 ICU 数据 | OPEN |
+| PC-001 | P1 | 可维护性 | 四个计算页表单/结果区 HTML 完全重复（4×3140 字符） | DONE |
+| PC-002 | P1 | 服务端 | `nginx.conf` 未声明 `charset utf-8`，页面含非 ASCII 字符 | DONE |
+| PC-003 | P1 | 体验/服务端 | 缺 favicon 与自定义 404 页面 | DONE |
+| PC-004 | P1 | 上线 | Contact 页无真实联系渠道（发布阻塞） | BLOCKED（待真实渠道） |
+| PC-005 | P1 | 供应链 | 镜像 tag 浮动，未锁定 digest，无镜像扫描 | DONE |
+| PC-006 | P2 | 测试 | HTTP 路由/安全头校验依赖 Docker，不可离线复现 | DONE |
+| PC-007 | P2 | 测试 | `prepare-seo.py` 无自动化测试 | DONE |
+| PC-008 | P2 | 测试 | 计算核心边界/属性测试缺失 | DONE |
+| PC-009 | P2 | 可访问性 | 结果区无 `aria-live`，错误未关联字段，无跳转链接 | DONE |
+| PC-010 | P2 | 安全头 | 缺缓存策略与 COOP/HSTS（Pages 与反代场景） | DONE（HSTS 待域名） |
+| PC-011 | P2 | 体验 | 费率+目标利润率接近 100% 时建议价爆炸且无提示 | DONE |
+| PC-012 | P2 | SEO | sitemap 收录法务页且首页不在首位 | DONE |
+| PC-013 | P2 | 工程 | 无 CI（测试/语法/配置校验） | DONE |
+| PC-014 | P3 | 健壮性 | `parse()` 拒绝数值型指数形式入参（`1e-7`） | DONE |
+| PC-015 | P3 | 合规 | 未选择 LICENSE，无第三方 NOTICE | OPEN（待许可决策） |
+| PC-016 | P3 | 部署脚本 | 未校验 Compose ≥ 2.20 / buildx，健康检查绑定 busybox | DONE |
+| PC-017 | P3 | 可观测性 | `access_log off` 后无按需开启说明 | DONE |
+| PC-018 | P3 | 测试 | 货币格式断言依赖 ICU 数据 | DONE |
 
 ## 四、工单详情
 
@@ -165,9 +165,34 @@
 - **建议**：断言前把 `\u00a0`/普通空格归一化，或只断言数字部分；README 注明 Node 18+ 官方构建。
 - **验收**：CI 多 Node 版本（18/20/22）稳定通过。
 
-## 五、建议的处理顺序
+## 五、本轮修复记录
 
-1. **发布阻塞**：PC-004 → PC-002 → PC-003 → PC-005（顺序即风险收益比）
-2. **回归保障**：PC-008 → PC-007 → PC-006 → PC-013
-3. **体验/可访问性**：PC-009 → PC-011 → PC-001
-4. **收尾**：PC-010/012/014/015/016/017/018 按需批量处理
+| 工单 | 改动 | 验证 |
+| --- | --- | --- |
+| PC-001 | 新增 `src/site.mjs`（页面/字段/导航单一来源）、`src/layout.mjs`（渲染器）、`scripts/build.mjs`（生成 `public/` 的 7 个 `index.html`、`404.html`、`sitemap.xml`、`robots.txt`）；`npm run build` / `npm run build:check` | `tests/build.test.cjs`：四页共享同一表单块、字段无漂移、产物与源码一致 |
+| PC-002 | `nginx.conf` 增加 `charset utf-8;` | `tests/deploy.test.cjs` 断言；`smoke` 检查 `Content-Type: text/html; charset=utf-8` |
+| PC-003 | 新增 `public/assets/favicon.svg` 并在所有页面引用；生成 `public/404.html`，`error_page 404 /404.html;` | 构建测试断言 404 无脚本且 noindex；`smoke` 验证 404 状态与自定义页文案 |
+| PC-004 | `src/site.mjs` 增加 `site.contactEmail`：留空时保持占位文案，填入后自动生成 `mailto:` 段落 | 仍待真实渠道；设置后跑 `npm run build` 即可发布 |
+| PC-005 | `Dockerfile` 与 `compose.yaml` 默认镜像固定为 `stable-alpine3.24@sha256:f5116ed4…`；README/DEPENDENCIES 记录摘取日期与扫描命令 | `tests/deploy.test.cjs` 断言两处均为 64 位摘要 |
+| PC-006 | 新增 `tests/deploy.test.cjs`（nginx 契约、smoke 路由与文件对应、`bash -n`、compose 加固、镜像摘要、构建上下文）；扩展 `deploy.sh smoke`：404、`/_headers`、charset、四个安全头、缓存头 | 离线可跑，无需 Docker |
+| PC-007 | `prepare-seo.py` 改为「校验 origin → 写 `seo-origin.txt` → 调用构建」，新增 `--revert`；构建脚本消费该文件 | `tests/seo.test.cjs`：生成、幂等、构建可复现、8 类非法 origin、回滚 |
+| PC-008 | 计算用例 10 → 17：`fee+margin=100`、固定费计入建议价、全零材料、前导零/空格、数字与字符串一致、最小货币单位、200 次随机属性测试（建议价必达目标毛利率） | `npm test` 全绿 |
+| PC-009 | 生成器统一加 skip link、`<main id="main">`、`aria-labelledby`、`aria-describedby`、`#live` 礼貌播报（400ms 防抖）、字段 `aria-invalid` 标记、`aria-current="page"` | `tests/ui.test.cjs` 新增 aria-invalid、live 区域、币种切换、重置用例 |
+| PC-010 | `nginx.conf` 与 `_headers` 增加 `Cache-Control: no-cache`、`Cross-Origin-Opener-Policy: same-origin`；HSTS 留待真实域名 | 构建测试断言两侧头一致 |
+| PC-011 | 成本回收比例 < 5% 时显示 `#warning` 提示（不改公式、不阻断报价） | UI 测试覆盖 69.99%+30% 与恢复常态 |
+| PC-012 | sitemap 只收 `indexable` 页并按首页优先；法务页仍有 canonical 但不入 sitemap | `tests/seo.test.cjs` 断言 4 条 loc 与顺序 |
+| PC-013 | 新增 `.github/workflows/ci.yml`：Node 18/20/22 跑 `build:check`、`npm test`、`bash -n`、`py_compile`；独立 job 校验 `docker compose config` | 语法自检；首次 push 后由 CI 验证 |
+| PC-014 | `parse()` 接受有限数值入参（`1e-7`），字符串路径行为不变 | 新增用例 |
+| PC-016 | `deploy.sh up` 校验 Engine ≥28、Compose ≥2.20、Buildx；`preview` 检查 `public/index.html`；compose 注释提示 busybox 探针 | `tests/deploy.test.cjs` + `bash -n` |
+| PC-017 | README 增加 `nginx -T` 与临时 `access_log /dev/stdout` 排查说明及隐私提示 | 文档 |
+| PC-018 | UI 测试断言改为归一化 NBSP，避免小 ICU 构建抖动 | `npm test` |
+
+**本轮验证结果**：`npm run build:check` 通过；`npm test` 40/40 通过（Node 22.22.1）；`bash -n deploy.sh` 通过；`python3 -m py_compile prepare-seo.py` 通过；`prepare-seo.py` 的生成/幂等/回滚在临时目录实测。仍未执行：Docker 实际启动、nginx 真实响应头、真机与窄屏、浏览器 Network 面板（本机无 Docker/NGINX）。
+
+**剩余**：PC-004（需要真实联系渠道）、PC-015（需要许可决策）、PC-010 的 HSTS（需要真实域名）。
+
+## 六、建议的处理顺序
+
+1. **仅剩发布输入**：PC-004（真实渠道）、PC-015（许可决策）、PC-010 的 HSTS（真实域名）。
+2. **有 Docker 环境后**：`bash deploy.sh up && bash deploy.sh smoke`，并做真机/窄屏与浏览器 Network 验收。
+3. **顺序建议**：先补 PC-004 再公开；PC-015 可与发布同日决定。

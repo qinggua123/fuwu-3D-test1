@@ -3,9 +3,15 @@
  const fields={grams:[0,1000000],spool:[0,100000],hours:[0,10000],watts:[0,100000],kwh:[0,1000],wear:[0,10000],labor:[0,1000000],failure:[0,99],fee:[0,100],fixed:[0,1000000],margin:[0,100]};
  const currencies=['USD','EUR','GBP','CAD','AUD','JPY','CNY','INR','NZD','CHF','BRL','MXN'];
  function parse(key,value,min,max){
-  const s=String(value).trim();
-  if(!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(s)||s.length>20) throw new Error(key+': enter a number from '+min+' to '+max+'.');
-  const n=Number(s);if(!Number.isFinite(n)||n<min||n>max) throw new Error(key+': enter a number from '+min+' to '+max+'.');
+  const bad=()=>new Error(key+': enter a number from '+min+' to '+max+'.');
+  let n;
+  if(typeof value==='number') n=value;
+  else{
+   const s=String(value).trim();
+   if(!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(s)||s.length>20) throw bad();
+   n=Number(s);
+  }
+  if(!Number.isFinite(n)||n<min||n>max) throw bad();
   return n;
  }
  function calculate(raw){

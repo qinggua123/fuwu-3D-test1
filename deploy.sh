@@ -6,33 +6,69 @@ if ! [[ "$port" =~ ^[1-9][0-9]{0,4}$ ]] || (( port < 1024 || port > 65535 )); th
   echo "PRINTCOST_PORT must be an integer from 1024 to 65535." >&2; exit 2
 fi
 export PRINTCOST_PORT="$port"
+base="http://127.0.0.1:$port"
 action=${1:-up}
+
+need() { command -v "$1" >/dev/null || { echo "Missing $1. $2" >&2; exit 1; }; }
+expect_status() {
+  local path=$1 want=$2 got
+  got=$(curl --silent --show-error --max-time 5 -o /dev/null -w '%{http_code}' "$base$path") \
+    || { echo "GET $path failed." >&2; exit 1; }
+  [[ "$got" == "$want" ]] || { echo "GET $path returned $got (expected $want)." >&2; exit 1; }
+}
+require_header() {
+  local header=$1 pattern=$2
+  grep -Eqi "^${header}:[[:space:]]*${pattern}" <<<"$3" \
+    || { echo "Missing or wrong $header header." >&2; exit 1; }
+}
+
 case "$action" in
  preview)
-  command -v python3 >/dev/null || { echo "Install Python 3 for local preview." >&2; exit 1; }
-  echo "Preview: http://127.0.0.1:$port"
+  need python3 "Install Python 3 for local preview."
+  [[ -f public/index.html ]] || { echo "public/index.html is missing; run: npm run build" >&2; exit 1; }
+  echo "Preview: $base"
   exec python3 -m http.server "$port" --bind 127.0.0.1 --directory public ;;
  smoke)
-  command -v curl >/dev/null || { echo "Install curl for the smoke check." >&2; exit 1; }
-  for route in / /profit/ /filament/ /failure/ /privacy/ /about/ /contact/ /robots.txt /sitemap.xml /assets/calculator.js; do
-    curl --fail --silent --show-error --max-time 5 "http://127.0.0.1:$port$route" >/dev/null
+  need curl "Install curl for the smoke check."
+  for route in / /profit/ /filament/ /failure/ /privacy/ /about/ /contact/ /404.html \
+    /robots.txt /sitemap.xml /assets/style.css /assets/calculator.js /assets/app.js /assets/favicon.svg; do
+    curl --fail --silent --show-error --max-time 5 "$base$route" >/dev/null
   done
-  curl --fail --silent --show-error --max-time 5 "http://127.0.0.1:$port/healthz" | grep -qx ok
-  curl --fail --silent --show-error --max-time 5 -I "http://127.0.0.1:$port/" | grep -qi '^Content-Security-Policy:.*connect-src'
-  echo "All routes, healthcheck and CSP passed." ;;
+  expect_status /_headers 404
+  expect_status /no-such-page 404
+  curl --silent --show-error --max-time 5 "$base/no-such-page" | grep -q 'Page not found' \
+    || { echo "Custom 404 page was not served." >&2; exit 1; }
+  [[ "$(curl --fail --silent --show-error --max-time 5 "$base/healthz")" == "ok" ]] \
+    || { echo "Healthcheck failed." >&2; exit 1; }
+  headers=$(curl --fail --silent --show-error --max-time 5 -I "$base/")
+  require_header Content-Security-Policy ".*connect-src" "$headers"
+  require_header Content-Type 'text/html; *charset=utf-8' "$headers"
+  require_header X-Content-Type-Options "nosniff" "$headers"
+  require_header X-Frame-Options "DENY" "$headers"
+  require_header Referrer-Policy "no-referrer" "$headers"
+  require_header Cache-Control "no-cache" "$headers"
+  echo "All routes, healthcheck, 404 page, charset and security headers passed." ;;
  up|config|status|logs|down)
-  command -v docker >/dev/null || { echo "Install Docker Engine, Docker Compose v2 and start Docker. See README.md." >&2; exit 1; }
+  need docker "Install Docker Engine 28+, Docker Compose v2 and start Docker. See README.md."
   docker compose version >/dev/null
   if [[ "$action" == up ]]; then
-    v=$(docker version --format '{{.Server.Version}}')
-    if ! [[ "$v" =~ ^([0-9]{1,4})\. ]] || (( 10#${BASH_REMATCH[1]} < 28 )); then
-      echo "Use Docker Engine 28 or later for safer loopback publishing. Current server: $v." >&2; exit 1
+    engine=$(docker version --format '{{.Server.Version}}')
+    if ! [[ "$engine" =~ ^([0-9]{1,4})\. ]] || (( 10#${BASH_REMATCH[1]} < 28 )); then
+      echo "Use Docker Engine 28 or later for safer loopback publishing. Current server: $engine." >&2; exit 1
     fi
+    compose=$(docker compose version --short 2>/dev/null || true)
+    if [[ ! "$compose" =~ ^v?([0-9]+)\.([0-9]+) ]]; then
+      echo "Could not read the Docker Compose version ('$compose'). Install Compose v2.20 or later." >&2; exit 1
+    elif (( 10#${BASH_REMATCH[1]} < 2 || (10#${BASH_REMATCH[1]} == 2 && 10#${BASH_REMATCH[2]} < 20) )); then
+      echo "Docker Compose 2.20 or later is required for 'up --wait'. Current: $compose." >&2; exit 1
+    fi
+    docker buildx version >/dev/null 2>&1 \
+      || { echo "Docker Buildx is required (COPY --chmod). See README.md." >&2; exit 1; }
   fi
   cmd=(docker compose --project-name printcost-tools --file compose.yaml)
   case "$action" in
     up) "${cmd[@]}" config --quiet; "${cmd[@]}" up -d --build --wait --wait-timeout 75
-        echo "Ready on http://127.0.0.1:$port (server loopback only)." ;;
+        echo "Ready on $base (server loopback only)." ;;
     config) "${cmd[@]}" config --quiet ;;
     status) "${cmd[@]}" ps ;;
     logs) "${cmd[@]}" logs --tail=80 web ;;
@@ -40,4 +76,3 @@ case "$action" in
   esac ;;
  *) echo 'Usage: bash deploy.sh [up|config|status|logs|smoke|down|preview]' >&2; exit 2 ;;
 esac
-

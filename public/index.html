@@ -1,4 +1,75 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>3D Printing Cost Calculator | PrintCost Tools</title><meta name="description" content="Estimate your cost per successful print, then find a selling price that covers your costs, selling fees and target margin."><!-- SEO_START --><meta name="robots" content="noindex,nofollow"><!-- SEO_END --><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><link rel="stylesheet" href="/assets/style.css"><script defer src="/assets/calculator.js"></script><script defer src="/assets/app.js"></script></head><body><nav aria-label="Main navigation"><strong><a href="/">PrintCost Tools</a></strong><a href="/profit/">Profit</a><a href="/filament/">Filament</a><a href="/failure/">Print failures</a><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/contact/">Contact</a></nav><main><div class="eyebrow">FDM pricing / Browser local</div><h1>3D Printing Cost Calculator</h1><p class="intro">Estimate your cost per successful print, then find a selling price that covers your costs, selling fees and target margin.</p><p class="note">A single FDM print, priced from the bottom up.</p><noscript>Enable JavaScript to run the calculator.</noscript>
-<div class="layout"><section class="card"><h2>Print inputs</h2><p class="note">All amounts are per item. Currency labels change; amounts are not converted.</p><form id="inputs"><div class="fields"><label>Currency<select name="currency"><option>USD</option><option>EUR</option><option>GBP</option><option>CAD</option><option>AUD</option><option>JPY</option><option>CNY</option><option>INR</option><option>NZD</option><option>CHF</option><option>BRL</option><option>MXN</option></select></label><label>Filament (g)<input name="grams" value="150" inputmode="decimal" maxlength="20" autocomplete="off"></label><label>Filament price / kg<input name="spool" value="22" inputmode="decimal" maxlength="20" autocomplete="off"></label><label>Print time (hours)<input name="hours" value="5" inputmode="decimal" maxlength="20" autocomplete="off"></label><label>Average power (W)<input name="watts" value="150" inputmode="decimal" maxlength="20" autocomplete="off"></label><label>Electricity / kWh<input name="kwh" value="0.25" inputmode="decimal" maxlength="20" autocomplete="off"></label><label>Machine wear / hour<input name="wear" value="0.2" inputmode="decimal" maxlength="20" autocomplete="off"></label><label>Labor per delivered item<input name="labor" value="3" inputmode="decimal" maxlength="20" autocomplete="off"></label><label>Failure rate (%)<input name="failure" value="10" inputmode="decimal" maxlength="20" autocomplete="off"></label><label>Platform fee (%)<input name="fee" value="10" inputmode="decimal" maxlength="20" autocomplete="off"></label><label>Fixed fee per item<input name="fixed" value="0" inputmode="decimal" maxlength="20" autocomplete="off"></label><label>Target net margin (%)<input name="margin" value="30" inputmode="decimal" maxlength="20" autocomplete="off"></label><label>Your selling price (optional)<input name="price" value="" inputmode="decimal" maxlength="20" autocomplete="off"></label></div><div class="actions"><button type="submit">Calculate</button><button class="quiet" type="reset">Reset example</button></div></form><p id="error" class="error" role="alert"></p></section>
-<section class="card" aria-label="Results"><h2>Estimate</h2><div class="total">Production cost<strong data-result id="cost-out">—</strong></div><div class="total">Suggested price<strong data-result id="recommended-out">—</strong></div><dl class="result-list"><div><dt>Material</dt><dd data-result id="material-out">—</dd></div><div><dt>Electricity</dt><dd data-result id="power-out">—</dd></div><div><dt>Machine wear</dt><dd data-result id="equipment-out">—</dd></div><div><dt>Expected retry cost</dt><dd data-result id="retry-out">—</dd></div><div><dt>Price used</dt><dd data-result id="price-out">—</dd></div><div><dt>Platform fees</dt><dd data-result id="platform-out">—</dd></div><div><dt>Net profit</dt><dd data-result id="profit-out">—</dd></div><div><dt>Net margin</dt><dd data-result id="margin-out">—</dd></div></dl><button type="button" id="quote" disabled>Copy customer quote</button><p id="copy-status" role="status"></p><textarea id="quote-text" aria-label="Customer quote" readonly hidden></textarea></section></div>
-<section class="card"><h2>How the math works</h2><p><strong>Attempt cost</strong> = grams ÷ 1,000 × filament price/kg + hours × watts ÷ 1,000 × electricity price/kWh + hours × machine wear/hour.</p><p><strong>Production cost</strong> = attempt cost ÷ (1 − failure probability) + labor. The model charges labor once per delivered item; repeated setup labor is not included.</p><p><strong>Suggested price</strong> = (production cost + fixed platform fee) ÷ (1 − percentage fee − target net margin), rounded up to the currency’s smallest unit. This is a profit margin, not a markup.</p><details><summary>What costs are excluded?</summary><p>Packaging, shipping, tax, and other overhead are excluded. Your selling fee is a custom input, not an official Etsy rate.</p></details><details><summary>Why is suggested price blank?</summary><p>The percentages must total less than 100%. You can still enter a price to see its estimated profit.</p></details></section></main><footer>PrintCost Tools · FDM cost estimates · Inputs stay on your device.</footer></body></html>
+<!doctype html>
+<!-- generated by scripts/build.mjs; edit src/site.mjs and src/layout.mjs -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Printing Cost Calculator | PrintCost Tools</title>
+<meta name="description" content="Estimate your cost per successful print, then find a selling price that covers your costs, selling fees and target margin.">
+<!-- SEO_START --><meta name="robots" content="noindex,nofollow"><!-- SEO_END -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/style.css">
+<script defer src="/assets/calculator.js"></script>
+<script defer src="/assets/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<nav aria-label="Main navigation"><strong><a href="/">PrintCost Tools</a></strong><a href="/profit/">Profit</a><a href="/filament/">Filament</a><a href="/failure/">Print failures</a><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/contact/">Contact</a></nav>
+<main id="main">
+<div class="eyebrow">FDM pricing / Browser local</div><h1>3D Printing Cost Calculator</h1><p class="intro">Estimate your cost per successful print, then find a selling price that covers your costs, selling fees and target margin.</p><p class="note">A single FDM print, priced from the bottom up.</p><noscript>Enable JavaScript to run the calculator.</noscript>
+<div class="layout">
+<section class="card" aria-labelledby="inputs-heading">
+<h2 id="inputs-heading">Print inputs</h2>
+<p class="note">All amounts are per item. Currency labels change; amounts are not converted.</p>
+<form id="inputs" aria-describedby="error">
+<div class="fields"><label>Currency<select name="currency"><option>USD</option><option>EUR</option><option>GBP</option><option>CAD</option><option>AUD</option><option>JPY</option><option>CNY</option><option>INR</option><option>NZD</option><option>CHF</option><option>BRL</option><option>MXN</option></select></label>
+<label>Filament (g)<input name="grams" value="150" inputmode="decimal" maxlength="20" autocomplete="off"></label>
+<label>Filament price / kg<input name="spool" value="22" inputmode="decimal" maxlength="20" autocomplete="off"></label>
+<label>Print time (hours)<input name="hours" value="5" inputmode="decimal" maxlength="20" autocomplete="off"></label>
+<label>Average power (W)<input name="watts" value="150" inputmode="decimal" maxlength="20" autocomplete="off"></label>
+<label>Electricity / kWh<input name="kwh" value="0.25" inputmode="decimal" maxlength="20" autocomplete="off"></label>
+<label>Machine wear / hour<input name="wear" value="0.2" inputmode="decimal" maxlength="20" autocomplete="off"></label>
+<label>Labor per delivered item<input name="labor" value="3" inputmode="decimal" maxlength="20" autocomplete="off"></label>
+<label>Failure rate (%)<input name="failure" value="10" inputmode="decimal" maxlength="20" autocomplete="off"></label>
+<label>Platform fee (%)<input name="fee" value="10" inputmode="decimal" maxlength="20" autocomplete="off"></label>
+<label>Fixed fee per item<input name="fixed" value="0" inputmode="decimal" maxlength="20" autocomplete="off"></label>
+<label>Target net margin (%)<input name="margin" value="30" inputmode="decimal" maxlength="20" autocomplete="off"></label>
+<label>Your selling price (optional)<input name="price" value="" inputmode="decimal" maxlength="20" autocomplete="off"></label>
+</div>
+<div class="actions"><button type="submit">Calculate</button><button class="quiet" type="reset">Reset example</button></div>
+</form>
+<p id="error" class="error" role="alert"></p>
+<p id="warning" class="warning" role="status"></p>
+<p id="live" class="sr-only" role="status"></p>
+</section>
+<section class="card" aria-labelledby="results-heading">
+<h2 id="results-heading">Estimate</h2>
+<div class="total">Production cost<strong data-result id="cost-out">—</strong></div>
+<div class="total">Suggested price<strong data-result id="recommended-out">—</strong></div>
+<dl class="result-list">
+<div><dt>Material</dt><dd data-result id="material-out">—</dd></div>
+<div><dt>Electricity</dt><dd data-result id="power-out">—</dd></div>
+<div><dt>Machine wear</dt><dd data-result id="equipment-out">—</dd></div>
+<div><dt>Expected retry cost</dt><dd data-result id="retry-out">—</dd></div>
+<div><dt>Price used</dt><dd data-result id="price-out">—</dd></div>
+<div><dt>Platform fees</dt><dd data-result id="platform-out">—</dd></div>
+<div><dt>Net profit</dt><dd data-result id="profit-out">—</dd></div>
+<div><dt>Net margin</dt><dd data-result id="margin-out">—</dd></div>
+</dl>
+<button type="button" id="quote" disabled>Copy customer quote</button>
+<p id="copy-status" role="status"></p>
+<textarea id="quote-text" aria-label="Customer quote" readonly hidden></textarea>
+</section></div>
+<section class="card" aria-labelledby="math-heading">
+<h2 id="math-heading">How the math works</h2>
+<p><strong>Attempt cost</strong> = grams ÷ 1,000 × filament price/kg + hours × watts ÷ 1,000 × electricity price/kWh + hours × machine wear/hour.</p>
+<p><strong>Production cost</strong> = attempt cost ÷ (1 − failure probability) + labor. The model charges labor once per delivered item; repeated setup labor is not included.</p>
+<p><strong>Suggested price</strong> = (production cost + fixed platform fee) ÷ (1 − percentage fee − target net margin), rounded up to the currency’s smallest unit. This is a profit margin, not a markup.</p>
+<details><summary>What costs are excluded?</summary><p>Packaging, shipping, tax, and other overhead are excluded. Your selling fee is a custom input, not an official Etsy rate.</p></details>
+<details><summary>Why is suggested price blank?</summary><p>The percentages must total less than 100%. You can still enter a price to see its estimated profit.</p></details>
+</section>
+</main>
+<footer>PrintCost Tools · FDM cost estimates · Inputs stay on your device.</footer>
+</body>
+</html>

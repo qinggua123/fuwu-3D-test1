@@ -1,0 +1,85 @@
+#!/usr/bin/env node
+'use strict';
+
+// Renders public/**/*.html, sitemap.xml and robots.txt from src/.
+// `node scripts/build.mjs` writes files; `--check` fails when committed output is stale.
+
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { pages } from '../src/site.mjs';
+import { renderNotFound, renderPage, renderRobots, renderSitemap } from '../src/layout.mjs';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const require = createRequire(import.meta.url);
+const calculator = require(path.join(root, 'public/assets/calculator.js'));
+
+const ORIGIN_RE = /^https:\/\/[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/;
+const check = process.argv.includes('--check');
+
+const fail = (message) => {
+  console.error(`build: ${message}`);
+  process.exit(1);
+};
+
+// Guard against drift between the renderer and the calculator core.
+// `price` is intentionally optional and is not part of calculator.fields.
+const OPTIONAL_FIELDS = new Set(['price']);
+const coreFields = Object.keys(calculator.fields);
+const renderedFields = (await import('../src/site.mjs')).fields.map((f) => f.name);
+const unknownFields = renderedFields.filter((name) => !coreFields.includes(name) && !OPTIONAL_FIELDS.has(name));
+if (unknownFields.length) fail(`unknown calculator fields: ${unknownFields.join(', ')}`);
+const missingFields = coreFields.filter((name) => !renderedFields.includes(name));
+if (missingFields.length) fail(`calculator fields missing from the form: ${missingFields.join(', ')}`);
+if (!Array.isArray(calculator.currencies) || calculator.currencies.length === 0) {
+  fail('calculator.js must export a non-empty currencies array');
+}
+if (typeof calculator.calculate !== 'function') fail('calculator.js must export calculate()');
+
+const originFile = path.join(root, 'seo-origin.txt');
+let origin = '';
+try {
+  origin = (await readFile(originFile, 'utf8')).trim();
+} catch (error) {
+  if (error.code !== 'ENOENT') throw error;
+}
+if (origin && !ORIGIN_RE.test(origin)) {
+  fail('seo-origin.txt must be a bare https origin such as https://example.com');
+}
+
+const outputs = new Map();
+for (const page of pages) {
+  const file = page.path === '/' ? 'public/index.html' : `public${page.path}index.html`;
+  outputs.set(file, renderPage(page, { origin, currencies: calculator.currencies }));
+}
+outputs.set('public/404.html', renderNotFound());
+outputs.set('public/sitemap.xml', renderSitemap(origin, pages));
+outputs.set('public/robots.txt', renderRobots(origin));
+
+const stale = [];
+for (const [file, content] of outputs) {
+  const abs = path.join(root, file);
+  if (check) {
+    let current = '';
+    try {
+      current = await readFile(abs, 'utf8');
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
+    if (current !== content) stale.push(file);
+    continue;
+  }
+  await mkdir(path.dirname(abs), { recursive: true });
+  await writeFile(abs, content, 'utf8');
+}
+
+if (check) {
+  if (stale.length) {
+    fail(`stale generated files (run \`npm run build\`):\n  ${stale.join('\n  ')}`);
+  }
+  console.log(`build: ${outputs.size} generated files are up to date${origin ? ` (origin ${origin})` : ''}.`);
+} else {
+  console.log(`build: wrote ${outputs.size} files${origin ? ` with canonical URLs for ${origin}` : ' in noindex mode'}.`);
+}

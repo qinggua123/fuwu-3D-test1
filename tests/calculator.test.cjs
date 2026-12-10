@@ -13,3 +13,21 @@ test('no failures and no divide by zero at zero price',()=>{const r=c({failure:0
 test('JPY rounds to whole yen without converting',()=>{const r=c({currency:'JPY'});a.equal(r.recommended,14);near(r.material,3.3)});
 test('invalid negative, infinite, empty, unknown currency and failure 100',()=>{for(const x of [{grams:-1},{hours:'Infinity'},{watts:''},{currency:'BAD'},{failure:100},{price:'<script>'},{fee:101}])a.throws(()=>c(x));});
 
+
+test('fee plus margin at exactly 100% has no suggested price but still evaluates a manual price',()=>{const r=c({fee:70,margin:30,price:20});a.equal(r.recommended,null);a.equal(r.price,20);a.equal(r.platform,14);near(r.profit,20-r.cost-14)});
+test('fixed fee is included in the suggested price',()=>{const r=c({fixed:2});a.equal(r.recommended,16.65);a.ok(r.actualMargin>=30);near(r.platform,16.65*0.1+2)});
+test('zero material and time still price labor and fees',()=>{const r=c({grams:0,hours:0,failure:0});near(r.cost,3);a.equal(r.recommended,5)});
+test('leading zeros and surrounding spaces are accepted like the browser form',()=>{const r=c({grams:' 0150 '});near(r.material,3.3);a.equal(r.recommended,13.32)});
+test('numeric inputs behave like their string form (PC-014)',()=>{const tiny=c({grams:1e-7});const small=c({grams:'0.0000001'});near(tiny.cost,small.cost);a.throws(()=>c({grams:Number.POSITIVE_INFINITY}));a.throws(()=>c({grams:Number.NaN}))});
+test('suggested price is a whole number of the currency smallest unit',()=>{for(const currency of ['USD','EUR','GBP','JPY','CNY','INR']){const r=c({currency});const digits=new Intl.NumberFormat('en',{style:'currency',currency}).resolvedOptions().maximumFractionDigits;const scale=10**digits;a.ok(Math.abs(r.recommended*scale-Math.round(r.recommended*scale))<1e-6,`${currency} ${r.recommended}`)}});
+test('suggested price always meets the target margin (random property test)',()=>{
+ let seed=20261210;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/2**32};
+ for(let i=0;i<200;i+=1){
+  const margin=Math.round(rand()*89*100)/100,fee=Math.round(rand()*((99.9-margin))*100)/100;
+  const input={grams:Math.round(rand()*5000)/10,spool:Math.round(rand()*2000)/100,hours:Math.round(rand()*240)/10,watts:Math.round(rand()*400),kwh:Math.round(rand()*100)/100,wear:Math.round(rand()*200)/100,labor:Math.round(rand()*5000)/100,failure:Math.round(rand()*99*100)/100,fee,fixed:Math.round(rand()*1000)/100,margin,currency:'USD',price:''};
+  const r=c(input);
+  a.notEqual(r.recommended,null,JSON.stringify(input));
+  a.ok(r.actualMargin>=margin-1e-6,`${r.actualMargin} < ${margin} for ${JSON.stringify(input)}`);
+  a.ok(r.recommended>=r.cost,JSON.stringify(input));
+ }
+});
